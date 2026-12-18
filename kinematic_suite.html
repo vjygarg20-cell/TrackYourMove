@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>PD Home Kinematic Suite</title>
+  <title>TrackYourMove — PD Home Kinematic Suite</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -74,8 +74,8 @@
   <div class="container">
     <!-- STEP 0: SETUP -->
     <div id="screen-setup" class="card">
-      <h1>PD Home Kinematic Suite</h1>
-      <p>Two short tests (~1 minute total). Your Study ID is loaded automatically from your link—do <strong>not</strong> enter your name.</p>
+      <h1>TrackYourMove</h1>
+      <p>Three short home tests (~1.5 minutes total). Your Study ID is loaded automatically from your link—do <strong>not</strong> enter your name.</p>
 
       <label for="studyId">Study ID (auto-filled)</label>
       <input id="studyId" type="text" placeholder="e.g. SRHU-PD-001" />
@@ -112,20 +112,33 @@
       <button id="btnBeginTap" class="success" style="margin-top:16px;">Tap to Start 30s Timer</button>
     </div>
 
-    <!-- STEP 2: TREMOR IMU -->
+    <!-- STEP 2: REST TREMOR IMU -->
     <div id="screen-tremor" class="card hidden">
       <span class="badge" id="badgeTremorId">ID</span>
-      <h2 style="margin-top:8px;">Test 2: Hand Tremor (20 s)</h2>
-      <p>Rest your forearm on a table or hold your phone flat in the palm of the tested hand. Keep still until the timer finishes.</p>
+      <h2 style="margin-top:8px;">Test 2: Hand Tremor — Rest (20 s)</h2>
+      <p>Rest your forearm on a table with your hand relaxed and the phone flat in your palm. Keep still until the timer finishes.</p>
       <div class="timer" id="tremorTimer">20.0 s</div>
       <div style="text-align:center;color:var(--muted);font-size:0.9rem;">
         Samples captured: <strong id="imuCount" style="color:var(--text);">0</strong>
       </div>
       <button id="btnBeginTremor" class="success">Allow Sensor &amp; Start 20s Tremor Test</button>
-      <button id="btnSkipTremor" class="secondary">Skip Tremor Test (Export Tapping Only)</button>
+      <button id="btnSkipTremor" class="secondary">Skip Tremor Test (Go to Gait)</button>
     </div>
 
-    <!-- STEP 3: RESULTS & EXPORT -->
+    <!-- STEP 3A: GAIT IMU -->
+    <div id="screen-gait" class="card hidden">
+      <span class="badge" id="badgeGaitId">ID</span>
+      <h2 style="margin-top:8px;">Test 3: Gait Walk (20 s)</h2>
+      <p>Put the phone in a <strong>front pocket or waist pouch</strong> (clear, well-lit path). Walk at a normal pace until the timer finishes.</p>
+      <div class="timer" id="gaitTimer">20.0 s</div>
+      <div style="text-align:center;color:var(--muted);font-size:0.9rem;">
+        Samples captured: <strong id="gaitCount" style="color:var(--text);">0</strong>
+      </div>
+      <button id="btnBeginGait" class="success">Allow Sensor &amp; Start 20s Gait Test</button>
+      <button id="btnSkipGait" class="secondary">Skip Gait Test (Finish Session)</button>
+    </div>
+
+    <!-- STEP 4: RESULTS & EXPORT -->
     <div id="screen-done" class="card hidden">
       <h2>Session Complete!</h2>
       <p>Download both CSV files below and send them back on WhatsApp (<strong>Attach &rarr; Document</strong>).</p>
@@ -146,6 +159,10 @@
         <div class="stat-box">
           <div class="stat-val" id="resRMS">0.00</div>
           <div class="stat-lbl">Tremor RMS (m/s²)</div>
+        </div>
+        <div class="stat-box" style="grid-column: span 2;">
+          <div class="stat-val" id="resGaitRMS">0.00</div>
+          <div class="stat-lbl">Gait RMS (m/s²)</div>
         </div>
       </div>
 
@@ -176,20 +193,24 @@
       tapRunning: false,
       tapStart: 0,
       tapDurationMs: 30000,
-      tapEvents: [],       // {t_ms, type, target, x, y}
-      activeDown: {},      // target -> down_t
+      tapEvents: [],
+      activeDown: {},
       dwellTimes: [],
       interTapTimes: [],
       lastDownTime: null,
       tremorRunning: false,
       tremorStart: 0,
       tremorDurationMs: 20000,
-      imuSamples: [],      // {t_ms, ax, ay, az, gx, gy, gz, interval_ms}
+      imuSamples: [],
+      gaitRunning: false,
+      gaitStart: 0,
+      gaitDurationMs: 20000,
+      gaitSamples: [],
       summary: {}
     };
 
     function show(id) {
-      ["screen-setup", "screen-tap", "screen-tremor", "screen-done"].forEach(s => {
+      ["screen-setup", "screen-tap", "screen-tremor", "screen-gait", "screen-done"].forEach(s => {
         document.getElementById(s).classList.toggle("hidden", s !== id);
       });
     }
@@ -205,14 +226,26 @@
       return arr.reduce((acc, v) => acc + Math.pow(v - m, 2), 0) / (arr.length - 1);
     }
 
+    function computeDetrendedRMS(samples) {
+      if (!samples.length) return 0;
+      const mags = samples.map(s => {
+        const ax = parseFloat(s.ax), ay = parseFloat(s.ay), az = parseFloat(s.az);
+        return Math.sqrt(ax * ax + ay * ay + az * az);
+      });
+      const m = mean(mags);
+      return Math.sqrt(mean(mags.map(v => Math.pow(v - m, 2))));
+    }
+
     // ---- SETUP -> TAPPING ----
     document.getElementById("btnStartTapSetup").addEventListener("click", () => {
       state.studyId = (studyIdInput.value || "UNKNOWN").trim();
       state.hand = document.getElementById("hand").value;
       state.medState = document.getElementById("medState").value;
       state.dateISO = new Date().toISOString();
-      document.getElementById("badgeTapId").textContent = `${state.studyId} • ${state.hand}`;
-      document.getElementById("badgeTremorId").textContent = `${state.studyId} • ${state.hand}`;
+      const tag = `${state.studyId} • ${state.hand}`;
+      document.getElementById("badgeTapId").textContent = tag;
+      document.getElementById("badgeTremorId").textContent = tag;
+      document.getElementById("badgeGaitId").textContent = tag;
       show("screen-tap");
     });
 
@@ -227,6 +260,7 @@
       state.tapRunning = true;
       state.tapStart = performance.now();
       document.getElementById("tapCount").textContent = "0";
+      document.getElementById("tapTimer").textContent = "30.0 s";
       document.getElementById("btnBeginTap").disabled = true;
 
       tapInterval = setInterval(() => {
@@ -294,13 +328,12 @@
     }
 
     async function startTremor() {
-      // iOS 13+ permission prompt
       if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
         try {
           const resp = await DeviceMotionEvent.requestPermission();
           if (resp !== "granted") {
-            alert("Motion permission denied. Finishing with tapping data only.");
-            finishSession();
+            alert("Motion permission denied. Moving to Gait test.");
+            show("screen-gait");
             return;
           }
         } catch (err) {
@@ -310,6 +343,8 @@
       state.imuSamples = [];
       state.tremorRunning = true;
       state.tremorStart = performance.now();
+      document.getElementById("imuCount").textContent = "0";
+      document.getElementById("tremorTimer").textContent = "20.0 s";
       document.getElementById("btnBeginTremor").disabled = true;
       window.addEventListener("devicemotion", onMotion);
 
@@ -322,30 +357,91 @@
           state.tremorRunning = false;
           window.removeEventListener("devicemotion", onMotion);
           document.getElementById("btnBeginTremor").disabled = false;
-          finishSession();
+          show("screen-gait");
         }
       }, 100);
     }
 
     document.getElementById("btnBeginTremor").addEventListener("click", startTremor);
-    document.getElementById("btnSkipTremor").addEventListener("click", finishSession);
+    document.getElementById("btnSkipTremor").addEventListener("click", () => {
+      clearInterval(imuInterval);
+      state.tremorRunning = false;
+      window.removeEventListener("devicemotion", onMotion);
+      document.getElementById("btnBeginTremor").disabled = false;
+      show("screen-gait");
+    });
+
+    // ---- GAIT IMU ----
+    let gaitInterval = null;
+    function onGaitMotion(e) {
+      if (!state.gaitRunning) return;
+      const t = performance.now() - state.gaitStart;
+      const acc = e.acceleration || e.accelerationIncludingGravity || {};
+      const rot = e.rotationRate || {};
+      state.gaitSamples.push({
+        t_ms: t.toFixed(2),
+        ax: (acc.x ?? 0).toFixed(4),
+        ay: (acc.y ?? 0).toFixed(4),
+        az: (acc.z ?? 0).toFixed(4),
+        gx: (rot.alpha ?? 0).toFixed(4),
+        gy: (rot.beta ?? 0).toFixed(4),
+        gz: (rot.gamma ?? 0).toFixed(4),
+        interval_ms: (e.interval ?? 0).toFixed(2)
+      });
+      document.getElementById("gaitCount").textContent = state.gaitSamples.length;
+    }
+
+    async function startGait() {
+      if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+        try {
+          const resp = await DeviceMotionEvent.requestPermission();
+          if (resp !== "granted") {
+            alert("Motion permission denied. Finishing without gait data.");
+            finishSession();
+            return;
+          }
+        } catch (err) {
+          alert("Could not request motion sensor: " + err.message);
+        }
+      }
+      state.gaitSamples = [];
+      state.gaitRunning = true;
+      state.gaitStart = performance.now();
+      document.getElementById("gaitCount").textContent = "0";
+      document.getElementById("gaitTimer").textContent = "20.0 s";
+      document.getElementById("btnBeginGait").disabled = true;
+      window.addEventListener("devicemotion", onGaitMotion);
+
+      gaitInterval = setInterval(() => {
+        const elapsed = performance.now() - state.gaitStart;
+        const left = Math.max(0, (state.gaitDurationMs - elapsed) / 1000);
+        document.getElementById("gaitTimer").textContent = left.toFixed(1) + " s";
+        if (elapsed >= state.gaitDurationMs) {
+          clearInterval(gaitInterval);
+          state.gaitRunning = false;
+          window.removeEventListener("devicemotion", onGaitMotion);
+          document.getElementById("btnBeginGait").disabled = false;
+          finishSession();
+        }
+      }, 100);
+    }
+
+    document.getElementById("btnBeginGait").addEventListener("click", startGait);
+    document.getElementById("btnSkipGait").addEventListener("click", () => {
+      clearInterval(gaitInterval);
+      state.gaitRunning = false;
+      window.removeEventListener("devicemotion", onGaitMotion);
+      document.getElementById("btnBeginGait").disabled = false;
+      finishSession();
+    });
 
     // ---- COMPUTE SUMMARY ----
     function finishSession() {
       const ks30 = state.tapEvents.filter(ev => ev.type === "down").length;
       const atMean = mean(state.dwellTimes);
       const isVar = variance(state.interTapTimes);
-
-      // Simple RMS magnitude of accelerometer
-      let rms = 0;
-      if (state.imuSamples.length > 0) {
-        const mags = state.imuSamples.map(s => {
-          const ax = parseFloat(s.ax), ay = parseFloat(s.ay), az = parseFloat(s.az);
-          return Math.sqrt(ax * ax + ay * ay + az * az);
-        });
-        const m = mean(mags);
-        rms = Math.sqrt(mean(mags.map(v => Math.pow(v - m, 2))));
-      }
+      const tremorRms = computeDetrendedRMS(state.imuSamples);
+      const gaitRms = computeDetrendedRMS(state.gaitSamples);
 
       state.summary = {
         study_id: state.studyId,
@@ -356,14 +452,17 @@
         at_mean_ms: atMean.toFixed(2),
         is_var_ms2: isVar.toFixed(2),
         imu_samples: state.imuSamples.length,
-        tremor_rms_ms2: rms.toFixed(4),
+        tremor_rms_ms2: tremorRms.toFixed(4),
+        gait_samples: state.gaitSamples.length,
+        gait_rms_ms2: gaitRms.toFixed(4),
         device_info: state.userAgent
       };
 
       document.getElementById("resKS").textContent = ks30;
       document.getElementById("resAT").textContent = atMean.toFixed(1) + " ms";
       document.getElementById("resIS").textContent = isVar.toFixed(0);
-      document.getElementById("resRMS").textContent = rms.toFixed(3);
+      document.getElementById("resRMS").textContent = tremorRms.toFixed(3);
+      document.getElementById("resGaitRMS").textContent = gaitRms.toFixed(3);
       show("screen-done");
     }
 
@@ -394,10 +493,18 @@
       state.imuSamples.forEach(s => {
         csv += `${state.studyId},imu,${s.t_ms},${s.ax},${s.ay},${s.az},${s.gx},${s.gy},${s.gz},${s.interval_ms}\n`;
       });
+      state.gaitSamples.forEach(s => {
+        csv += `${state.studyId},imu_gait,${s.t_ms},${s.ax},${s.ay},${s.az},${s.gx},${s.gy},${s.gz},${s.interval_ms}\n`;
+      });
       downloadCSV(`${state.studyId}_raw_events.csv`, csv);
     });
 
-    document.getElementById("btnRestart").addEventListener("click", () => show("screen-setup"));
+    document.getElementById("btnRestart").addEventListener("click", () => {
+      state.imuSamples = [];
+      state.gaitSamples = [];
+      state.tapEvents = [];
+      show("screen-setup");
+    });
   </script>
 </body>
 </html>
