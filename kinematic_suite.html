@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>PD Home Kinematic Suite</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --btn-a: #2563eb;
+      --btn-b: #059669;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg); color: var(--text); min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; padding: 16px;
+    }
+    .container { width: 100%; max-width: 520px; }
+    .card {
+      background: var(--card); border-radius: 16px; padding: 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.35); margin-bottom: 16px;
+    }
+    h1 { font-size: 1.35rem; margin: 0 0 6px; color: var(--accent); }
+    h2 { font-size: 1.15rem; margin: 0 0 10px; }
+    p { margin: 6px 0 12px; color: var(--muted); font-size: 0.95rem; line-height: 1.45; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 4px; }
+    input, select, button {
+      width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #334155;
+      font-size: 1rem; background: #0f172a; color: var(--text);
+    }
+    button {
+      background: var(--accent); color: #0f172a; font-weight: 700;
+      border: none; cursor: pointer; margin-top: 12px; transition: opacity 0.15s;
+    }
+    button:active { opacity: 0.85; }
+    button.secondary { background: #334155; color: var(--text); }
+    button.success { background: var(--good); color: #052e16; }
+    .hidden { display: none; }
+    .timer {
+      font-size: 2.6rem; font-weight: 800; text-align: center;
+      margin: 10px 0; color: var(--warn); font-variant-numeric: tabular-nums;
+    }
+    .tap-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px;
+    }
+    .tap-pad {
+      height: 170px; border-radius: 16px; font-size: 1.6rem; font-weight: 800;
+      color: #fff; border: none; touch-action: manipulation; user-select: none;
+    }
+    #padA { background: var(--btn-a); }
+    #padB { background: var(--btn-b); }
+    .stats {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px;
+    }
+    .stat-box {
+      background: #0f172a; padding: 12px; border-radius: 10px; text-align: center;
+    }
+    .stat-val { font-size: 1.25rem; font-weight: 700; color: var(--accent); }
+    .stat-lbl { font-size: 0.78rem; color: var(--muted); }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      background: #0f172a; color: var(--good); font-size: 0.82rem; font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- STEP 0: SETUP -->
+    <div id="screen-setup" class="card">
+      <h1>PD Home Kinematic Suite</h1>
+      <p>Two short tests (~1 minute total). Your Study ID is loaded automatically from your link—do <strong>not</strong> enter your name.</p>
+
+      <label for="studyId">Study ID (auto-filled)</label>
+      <input id="studyId" type="text" placeholder="e.g. SRHU-PD-001" />
+
+      <label for="hand">Hand Being Tested</label>
+      <select id="hand">
+        <option value="Right">Right Hand</option>
+        <option value="Left">Left Hand</option>
+      </select>
+
+      <label for="medState">Medication State</label>
+      <select id="medState">
+        <option value="NA">Not Applicable / Control</option>
+        <option value="ON">ON Medication</option>
+        <option value="OFF">OFF Medication</option>
+      </select>
+
+      <button id="btnStartTapSetup">Start Test 1: Finger Tapping (30 s)</button>
+    </div>
+
+    <!-- STEP 1: FINGER TAPPING -->
+    <div id="screen-tap" class="card hidden">
+      <span class="badge" id="badgeTapId">ID</span>
+      <h2 style="margin-top:8px;">Test 1: Alternating Finger Tapping</h2>
+      <p>Tap <strong>A</strong> and <strong>B</strong> alternately as fast and accurately as possible for <strong>30 seconds</strong>.</p>
+      <div class="timer" id="tapTimer">30.0 s</div>
+      <div style="text-align:center;color:var(--muted);font-size:0.95rem;">
+        Taps: <strong id="tapCount" style="color:var(--text);">0</strong>
+      </div>
+      <div class="tap-grid">
+        <button id="padA" class="tap-pad">A</button>
+        <button id="padB" class="tap-pad">B</button>
+      </div>
+      <button id="btnBeginTap" class="success" style="margin-top:16px;">Tap to Start 30s Timer</button>
+    </div>
+
+    <!-- STEP 2: TREMOR IMU -->
+    <div id="screen-tremor" class="card hidden">
+      <span class="badge" id="badgeTremorId">ID</span>
+      <h2 style="margin-top:8px;">Test 2: Hand Tremor (20 s)</h2>
+      <p>Rest your forearm on a table or hold your phone flat in the palm of the tested hand. Keep still until the timer finishes.</p>
+      <div class="timer" id="tremorTimer">20.0 s</div>
+      <div style="text-align:center;color:var(--muted);font-size:0.9rem;">
+        Samples captured: <strong id="imuCount" style="color:var(--text);">0</strong>
+      </div>
+      <button id="btnBeginTremor" class="success">Allow Sensor &amp; Start 20s Tremor Test</button>
+      <button id="btnSkipTremor" class="secondary">Skip Tremor Test (Export Tapping Only)</button>
+    </div>
+
+    <!-- STEP 3: RESULTS & EXPORT -->
+    <div id="screen-done" class="card hidden">
+      <h2>Session Complete!</h2>
+      <p>Download both CSV files below and send them back on WhatsApp (<strong>Attach &rarr; Document</strong>).</p>
+
+      <div class="stats">
+        <div class="stat-box">
+          <div class="stat-val" id="resKS">0</div>
+          <div class="stat-lbl">Kinesia Score (KS30)</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="resAT">0 ms</div>
+          <div class="stat-lbl">Mean Dwell / AT</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="resIS">0</div>
+          <div class="stat-lbl">Incoordination (Var)</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="resRMS">0.00</div>
+          <div class="stat-lbl">Tremor RMS (m/s²)</div>
+        </div>
+      </div>
+
+      <button id="btnDlSummary" class="success">1. Download Summary CSV</button>
+      <button id="btnDlRaw">2. Download Raw Events CSV</button>
+      <button id="btnRestart" class="secondary">Start Another Session</button>
+    </div>
+  </div>
+
+  <script>
+    // Auto-read Study ID from URL (?id=SRHU-PD-001)
+    const params = new URLSearchParams(window.location.search);
+    const urlId = params.get("id");
+    const studyIdInput = document.getElementById("studyId");
+    if (urlId) {
+      studyIdInput.value = urlId.trim();
+      studyIdInput.readOnly = true;
+    } else {
+      studyIdInput.value = "SUBJ-" + Math.random().toString(36).substring(2, 6).toUpperCase();
+    }
+
+    const state = {
+      studyId: "",
+      hand: "Right",
+      medState: "NA",
+      dateISO: new Date().toISOString(),
+      userAgent: navigator.userAgent.replace(/,/g, ";"),
+      tapRunning: false,
+      tapStart: 0,
+      tapDurationMs: 30000,
+      tapEvents: [],       // {t_ms, type, target, x, y}
+      activeDown: {},      // target -> down_t
+      dwellTimes: [],
+      interTapTimes: [],
+      lastDownTime: null,
+      tremorRunning: false,
+      tremorStart: 0,
+      tremorDurationMs: 20000,
+      imuSamples: [],      // {t_ms, ax, ay, az, gx, gy, gz, interval_ms}
+      summary: {}
+    };
+
+    function show(id) {
+      ["screen-setup", "screen-tap", "screen-tremor", "screen-done"].forEach(s => {
+        document.getElementById(s).classList.toggle("hidden", s !== id);
+      });
+    }
+
+    function mean(arr) {
+      if (!arr.length) return 0;
+      return arr.reduce((a, b) => a + b, 0) / arr.length;
+    }
+
+    function variance(arr) {
+      if (arr.length < 2) return 0;
+      const m = mean(arr);
+      return arr.reduce((acc, v) => acc + Math.pow(v - m, 2), 0) / (arr.length - 1);
+    }
+
+    // ---- SETUP -> TAPPING ----
+    document.getElementById("btnStartTapSetup").addEventListener("click", () => {
+      state.studyId = (studyIdInput.value || "UNKNOWN").trim();
+      state.hand = document.getElementById("hand").value;
+      state.medState = document.getElementById("medState").value;
+      state.dateISO = new Date().toISOString();
+      document.getElementById("badgeTapId").textContent = `${state.studyId} • ${state.hand}`;
+      document.getElementById("badgeTremorId").textContent = `${state.studyId} • ${state.hand}`;
+      show("screen-tap");
+    });
+
+    // ---- FINGER TAPPING ----
+    let tapInterval = null;
+    document.getElementById("btnBeginTap").addEventListener("click", () => {
+      state.tapEvents = [];
+      state.dwellTimes = [];
+      state.interTapTimes = [];
+      state.lastDownTime = null;
+      state.activeDown = {};
+      state.tapRunning = true;
+      state.tapStart = performance.now();
+      document.getElementById("tapCount").textContent = "0";
+      document.getElementById("btnBeginTap").disabled = true;
+
+      tapInterval = setInterval(() => {
+        const elapsed = performance.now() - state.tapStart;
+        const left = Math.max(0, (state.tapDurationMs - elapsed) / 1000);
+        document.getElementById("tapTimer").textContent = left.toFixed(1) + " s";
+        if (elapsed >= state.tapDurationMs) {
+          clearInterval(tapInterval);
+          state.tapRunning = false;
+          document.getElementById("btnBeginTap").disabled = false;
+          show("screen-tremor");
+        }
+      }, 100);
+    });
+
+    function handlePadDown(target, e) {
+      e.preventDefault();
+      if (!state.tapRunning) return;
+      const t = performance.now() - state.tapStart;
+      state.activeDown[target] = t;
+      state.tapEvents.push({ t_ms: t.toFixed(2), type: "down", target, x: (e.clientX || 0).toFixed(1), y: (e.clientY || 0).toFixed(1) });
+      if (state.lastDownTime !== null) {
+        state.interTapTimes.push(t - state.lastDownTime);
+      }
+      state.lastDownTime = t;
+      document.getElementById("tapCount").textContent = state.tapEvents.filter(ev => ev.type === "down").length;
+    }
+
+    function handlePadUp(target, e) {
+      e.preventDefault();
+      if (!state.tapRunning) return;
+      const t = performance.now() - state.tapStart;
+      if (state.activeDown[target] !== undefined) {
+        state.dwellTimes.push(t - state.activeDown[target]);
+        delete state.activeDown[target];
+      }
+      state.tapEvents.push({ t_ms: t.toFixed(2), type: "up", target, x: (e.clientX || 0).toFixed(1), y: (e.clientY || 0).toFixed(1) });
+    }
+
+    ["A", "B"].forEach(lbl => {
+      const el = document.getElementById("pad" + lbl);
+      el.addEventListener("pointerdown", e => handlePadDown(lbl, e));
+      el.addEventListener("pointerup", e => handlePadUp(lbl, e));
+      el.addEventListener("pointercancel", e => handlePadUp(lbl, e));
+    });
+
+    // ---- TREMOR IMU ----
+    let imuInterval = null;
+    function onMotion(e) {
+      if (!state.tremorRunning) return;
+      const t = performance.now() - state.tremorStart;
+      const acc = e.acceleration || e.accelerationIncludingGravity || {};
+      const rot = e.rotationRate || {};
+      state.imuSamples.push({
+        t_ms: t.toFixed(2),
+        ax: (acc.x ?? 0).toFixed(4),
+        ay: (acc.y ?? 0).toFixed(4),
+        az: (acc.z ?? 0).toFixed(4),
+        gx: (rot.alpha ?? 0).toFixed(4),
+        gy: (rot.beta ?? 0).toFixed(4),
+        gz: (rot.gamma ?? 0).toFixed(4),
+        interval_ms: (e.interval ?? 0).toFixed(2)
+      });
+      document.getElementById("imuCount").textContent = state.imuSamples.length;
+    }
+
+    async function startTremor() {
+      // iOS 13+ permission prompt
+      if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+        try {
+          const resp = await DeviceMotionEvent.requestPermission();
+          if (resp !== "granted") {
+            alert("Motion permission denied. Finishing with tapping data only.");
+            finishSession();
+            return;
+          }
+        } catch (err) {
+          alert("Could not request motion sensor: " + err.message);
+        }
+      }
+      state.imuSamples = [];
+      state.tremorRunning = true;
+      state.tremorStart = performance.now();
+      document.getElementById("btnBeginTremor").disabled = true;
+      window.addEventListener("devicemotion", onMotion);
+
+      imuInterval = setInterval(() => {
+        const elapsed = performance.now() - state.tremorStart;
+        const left = Math.max(0, (state.tremorDurationMs - elapsed) / 1000);
+        document.getElementById("tremorTimer").textContent = left.toFixed(1) + " s";
+        if (elapsed >= state.tremorDurationMs) {
+          clearInterval(imuInterval);
+          state.tremorRunning = false;
+          window.removeEventListener("devicemotion", onMotion);
+          document.getElementById("btnBeginTremor").disabled = false;
+          finishSession();
+        }
+      }, 100);
+    }
+
+    document.getElementById("btnBeginTremor").addEventListener("click", startTremor);
+    document.getElementById("btnSkipTremor").addEventListener("click", finishSession);
+
+    // ---- COMPUTE SUMMARY ----
+    function finishSession() {
+      const ks30 = state.tapEvents.filter(ev => ev.type === "down").length;
+      const atMean = mean(state.dwellTimes);
+      const isVar = variance(state.interTapTimes);
+
+      // Simple RMS magnitude of accelerometer
+      let rms = 0;
+      if (state.imuSamples.length > 0) {
+        const mags = state.imuSamples.map(s => {
+          const ax = parseFloat(s.ax), ay = parseFloat(s.ay), az = parseFloat(s.az);
+          return Math.sqrt(ax * ax + ay * ay + az * az);
+        });
+        const m = mean(mags);
+        rms = Math.sqrt(mean(mags.map(v => Math.pow(v - m, 2))));
+      }
+
+      state.summary = {
+        study_id: state.studyId,
+        date_iso: state.dateISO,
+        hand: state.hand,
+        med_state: state.medState,
+        ks_30: ks30,
+        at_mean_ms: atMean.toFixed(2),
+        is_var_ms2: isVar.toFixed(2),
+        imu_samples: state.imuSamples.length,
+        tremor_rms_ms2: rms.toFixed(4),
+        device_info: state.userAgent
+      };
+
+      document.getElementById("resKS").textContent = ks30;
+      document.getElementById("resAT").textContent = atMean.toFixed(1) + " ms";
+      document.getElementById("resIS").textContent = isVar.toFixed(0);
+      document.getElementById("resRMS").textContent = rms.toFixed(3);
+      show("screen-done");
+    }
+
+    // ---- CSV DOWNLOADS ----
+    function downloadCSV(filename, text) {
+      const blob = new Blob([text], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("btnDlSummary").addEventListener("click", () => {
+      const headers = Object.keys(state.summary).join(",");
+      const row = Object.values(state.summary).map(v => `"${String(v).replace(/"/g, '""')}"`).join(",");
+      downloadCSV(`${state.studyId}_summary.csv`, `${headers}\n${row}\n`);
+    });
+
+    document.getElementById("btnDlRaw").addEventListener("click", () => {
+      let csv = "study_id,stream,t_ms,type_or_ax,target_or_ay,x_or_az,y_or_gx,gy,gz,interval_ms\n";
+      state.tapEvents.forEach(ev => {
+        csv += `${state.studyId},tap,${ev.t_ms},${ev.type},${ev.target},${ev.x},${ev.y},,,\n`;
+      });
+      state.imuSamples.forEach(s => {
+        csv += `${state.studyId},imu,${s.t_ms},${s.ax},${s.ay},${s.az},${s.gx},${s.gy},${s.gz},${s.interval_ms}\n`;
+      });
+      downloadCSV(`${state.studyId}_raw_events.csv`, csv);
+    });
+
+    document.getElementById("btnRestart").addEventListener("click", () => show("screen-setup"));
+  </script>
+</body>
+</html>
