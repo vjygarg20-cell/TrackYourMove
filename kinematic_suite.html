@@ -37,11 +37,15 @@
     }
     button {
       background: var(--accent); color: #0f172a; font-weight: 700;
-      border: none; cursor: pointer; margin-top: 12px; transition: opacity 0.15s;
+      border: none; cursor: pointer; margin-top: 10px; transition: opacity 0.15s;
     }
     button:active { opacity: 0.85; }
     button.secondary { background: #334155; color: var(--text); }
     button.success { background: var(--good); color: #052e16; }
+    button.menu-btn {
+      text-align: left; display: flex; justify-content: space-between; align-items: center;
+      background: #0f172a; color: var(--text); border: 1px solid #334155; padding: 14px 16px;
+    }
     .hidden { display: none; }
     .timer {
       font-size: 2.6rem; font-weight: 800; text-align: center;
@@ -68,6 +72,11 @@
       display: inline-block; padding: 4px 10px; border-radius: 999px;
       background: #0f172a; color: var(--good); font-size: 0.82rem; font-weight: 600;
     }
+    .status-pill {
+      font-size: 0.78rem; padding: 3px 9px; border-radius: 999px;
+      background: #334155; color: var(--muted); font-weight: 600;
+    }
+    .status-pill.done { background: #14532d; color: #86efac; }
   </style>
 </head>
 <body>
@@ -75,7 +84,7 @@
     <!-- STEP 0: SETUP -->
     <div id="screen-setup" class="card">
       <h1>TrackYourMove</h1>
-      <p>Three short home tests (~1.5 minutes total). Your Study ID is loaded automatically from your link—do <strong>not</strong> enter your name.</p>
+      <p>Select and complete each test one at a time, download its CSV, then return to the menu for the next test. Do <strong>not</strong> enter your name.</p>
 
       <label for="studyId">Study ID (auto-filled)</label>
       <input id="studyId" type="text" placeholder="e.g. SRHU-PD-001" />
@@ -93,14 +102,38 @@
         <option value="OFF">OFF Medication</option>
       </select>
 
-      <button id="btnStartTapSetup">Start Test 1: Finger Tapping (30 s)</button>
+      <button id="btnContinueMenu" class="success">Continue to Test Menu</button>
     </div>
 
-    <!-- STEP 1: FINGER TAPPING -->
+    <!-- TEST SELECTION MENU -->
+    <div id="screen-menu" class="card hidden">
+      <span class="badge" id="badgeMenuId">ID</span>
+      <h2 style="margin-top:8px;">Test Selection Menu</h2>
+      <p>Choose a test below. After it finishes, download its CSV files and come back here for the next test.</p>
+
+      <button id="btnGoTap" class="menu-btn">
+        <span><strong>1. Tap Test</strong> (30 s alternating)</span>
+        <span id="statusTap" class="status-pill">Pending</span>
+      </button>
+
+      <button id="btnGoTremor" class="menu-btn">
+        <span><strong>2. Tremor Test</strong> (20 s rest, forearm on table)</span>
+        <span id="statusTremor" class="status-pill">Pending</span>
+      </button>
+
+      <button id="btnGoGait" class="menu-btn">
+        <span><strong>3. Gait Test</strong> (20 s walk, pocket/waist)</span>
+        <span id="statusGait" class="status-pill">Pending</span>
+      </button>
+
+      <button id="btnBackSetup" class="secondary" style="margin-top:16px;">Change Hand / Medication / ID</button>
+    </div>
+
+    <!-- 1. FINGER TAPPING -->
     <div id="screen-tap" class="card hidden">
       <span class="badge" id="badgeTapId">ID</span>
-      <h2 style="margin-top:8px;">Test 1: Alternating Finger Tapping</h2>
-      <p>Tap <strong>A</strong> and <strong>B</strong> alternately as fast and accurately as possible for <strong>30 seconds</strong>.</p>
+      <h2 style="margin-top:8px;">Test 1: Alternating Finger Tapping (30 s)</h2>
+      <p>Tap <strong>A</strong> and <strong>B</strong> alternately as fast and accurately as possible.</p>
       <div class="timer" id="tapTimer">30.0 s</div>
       <div style="text-align:center;color:var(--muted);font-size:0.95rem;">
         Taps: <strong id="tapCount" style="color:var(--text);">0</strong>
@@ -109,39 +142,41 @@
         <button id="padA" class="tap-pad">A</button>
         <button id="padB" class="tap-pad">B</button>
       </div>
-      <button id="btnBeginTap" class="success" style="margin-top:16px;">Tap to Start 30s Timer</button>
+      <button id="btnBeginTap" class="success" style="margin-top:16px;">Start 30s Tap Timer</button>
+      <button id="btnCancelTap" class="secondary">Back to Menu</button>
     </div>
 
-    <!-- STEP 2: REST TREMOR IMU -->
+    <!-- 2. REST TREMOR IMU -->
     <div id="screen-tremor" class="card hidden">
       <span class="badge" id="badgeTremorId">ID</span>
       <h2 style="margin-top:8px;">Test 2: Hand Tremor — Rest (20 s)</h2>
-      <p>Rest your forearm on a table with your hand relaxed and the phone flat in your palm. Keep still until the timer finishes.</p>
+      <p>Rest your forearm on a table with your hand relaxed and the phone flat in your palm.</p>
       <div class="timer" id="tremorTimer">20.0 s</div>
       <div style="text-align:center;color:var(--muted);font-size:0.9rem;">
         Samples captured: <strong id="imuCount" style="color:var(--text);">0</strong>
       </div>
       <button id="btnBeginTremor" class="success">Allow Sensor &amp; Start 20s Tremor Test</button>
-      <button id="btnSkipTremor" class="secondary">Skip Tremor Test (Go to Gait)</button>
+      <button id="btnCancelTremor" class="secondary">Back to Menu</button>
     </div>
 
-    <!-- STEP 3A: GAIT IMU -->
+    <!-- 3. GAIT IMU -->
     <div id="screen-gait" class="card hidden">
       <span class="badge" id="badgeGaitId">ID</span>
       <h2 style="margin-top:8px;">Test 3: Gait Walk (20 s)</h2>
-      <p>Put the phone in a <strong>front pocket or waist pouch</strong> (clear, well-lit path). Walk at a normal pace until the timer finishes.</p>
+      <p>Put the phone in a <strong>front pocket or waist pouch</strong> (clear, well-lit path). Walk at a normal pace.</p>
       <div class="timer" id="gaitTimer">20.0 s</div>
       <div style="text-align:center;color:var(--muted);font-size:0.9rem;">
         Samples captured: <strong id="gaitCount" style="color:var(--text);">0</strong>
       </div>
       <button id="btnBeginGait" class="success">Allow Sensor &amp; Start 20s Gait Test</button>
-      <button id="btnSkipGait" class="secondary">Skip Gait Test (Finish Session)</button>
+      <button id="btnCancelGait" class="secondary">Back to Menu</button>
     </div>
 
-    <!-- STEP 4: RESULTS & EXPORT -->
+    <!-- PER-TEST COMPLETE & EXPORT -->
     <div id="screen-done" class="card hidden">
-      <h2>Session Complete!</h2>
-      <p>Download both CSV files below and send them back on WhatsApp (<strong>Attach &rarr; Document</strong>).</p>
+      <span class="badge" id="badgeDoneTest">TEST</span>
+      <h2 id="doneTitle" style="margin-top:8px;">Test Complete!</h2>
+      <p>Download this test's CSV files below, send them on WhatsApp (<strong>Attach &rarr; Document</strong>), then return to the menu for the next test.</p>
 
       <div class="stats">
         <div class="stat-box">
@@ -168,17 +203,22 @@
 
       <button id="btnDlSummary" class="success">1. Download Summary CSV</button>
       <button id="btnDlRaw">2. Download Raw Events CSV</button>
-      <button id="btnRestart" class="secondary">Start Another Session</button>
+      <button id="btnReturnMenu" class="secondary">Move to Next Test (Menu)</button>
     </div>
   </div>
 
   <script>
-    // Auto-read Study ID from URL (?id=SRHU-PD-001)
+    // Harden Study ID from URL (?id=SRHU-PD-001)
     const params = new URLSearchParams(window.location.search);
-    const urlId = params.get("id");
+    const rawId = params.get("id") || "";
+    const cleanId = rawId
+      .split(/[\s()[\]&]/)[0]
+      .replace(/[^A-Za-z0-9_-]/g, "")
+      .trim();
+
     const studyIdInput = document.getElementById("studyId");
-    if (urlId) {
-      studyIdInput.value = urlId.trim();
+    if (cleanId) {
+      studyIdInput.value = cleanId;
       studyIdInput.readOnly = true;
     } else {
       studyIdInput.value = "SUBJ-" + Math.random().toString(36).substring(2, 6).toUpperCase();
@@ -190,6 +230,8 @@
       medState: "NA",
       dateISO: new Date().toISOString(),
       userAgent: navigator.userAgent.replace(/,/g, ";"),
+      lastCompletedTest: "session",
+      done: { tap: false, tremor: false, gait: false },
       tapRunning: false,
       tapStart: 0,
       tapDurationMs: 30000,
@@ -210,8 +252,26 @@
     };
 
     function show(id) {
-      ["screen-setup", "screen-tap", "screen-tremor", "screen-gait", "screen-done"].forEach(s => {
+      ["screen-setup", "screen-menu", "screen-tap", "screen-tremor", "screen-gait", "screen-done"].forEach(s => {
         document.getElementById(s).classList.toggle("hidden", s !== id);
+      });
+    }
+
+    function updateMenuBadges() {
+      const map = [
+        ["tap", "statusTap"],
+        ["tremor", "statusTremor"],
+        ["gait", "statusGait"]
+      ];
+      map.forEach(([key, elId]) => {
+        const el = document.getElementById(elId);
+        if (state.done[key]) {
+          el.textContent = "Completed";
+          el.classList.add("done");
+        } else {
+          el.textContent = "Pending";
+          el.classList.remove("done");
+        }
       });
     }
 
@@ -236,20 +296,71 @@
       return Math.sqrt(mean(mags.map(v => Math.pow(v - m, 2))));
     }
 
-    // ---- SETUP -> TAPPING ----
-    document.getElementById("btnStartTapSetup").addEventListener("click", () => {
-      state.studyId = (studyIdInput.value || "UNKNOWN").trim();
+    function stopAllTimers() {
+      clearInterval(tapInterval);
+      clearInterval(imuInterval);
+      clearInterval(gaitInterval);
+      state.tapRunning = false;
+      state.tremorRunning = false;
+      state.gaitRunning = false;
+      window.removeEventListener("devicemotion", onMotion);
+      window.removeEventListener("devicemotion", onGaitMotion);
+      document.getElementById("btnBeginTap").disabled = false;
+      document.getElementById("btnBeginTremor").disabled = false;
+      document.getElementById("btnBeginGait").disabled = false;
+    }
+
+    // ---- SETUP -> MENU ----
+    document.getElementById("btnContinueMenu").addEventListener("click", () => {
+      const typed = (studyIdInput.value || "").split(/[\s()[\]&]/)[0].replace(/[^A-Za-z0-9_-]/g, "").trim();
+      state.studyId = typed || "UNKNOWN";
+      studyIdInput.value = state.studyId;
       state.hand = document.getElementById("hand").value;
       state.medState = document.getElementById("medState").value;
       state.dateISO = new Date().toISOString();
+
       const tag = `${state.studyId} • ${state.hand}`;
+      document.getElementById("badgeMenuId").textContent = tag;
       document.getElementById("badgeTapId").textContent = tag;
       document.getElementById("badgeTremorId").textContent = tag;
       document.getElementById("badgeGaitId").textContent = tag;
+      updateMenuBadges();
+      show("screen-menu");
+    });
+
+    // ---- MENU NAVIGATION ----
+    document.getElementById("btnGoTap").addEventListener("click", () => {
+      stopAllTimers();
+      document.getElementById("tapTimer").textContent = "30.0 s";
+      document.getElementById("tapCount").textContent = "0";
       show("screen-tap");
     });
 
-    // ---- FINGER TAPPING ----
+    document.getElementById("btnGoTremor").addEventListener("click", () => {
+      stopAllTimers();
+      document.getElementById("tremorTimer").textContent = "20.0 s";
+      document.getElementById("imuCount").textContent = "0";
+      show("screen-tremor");
+    });
+
+    document.getElementById("btnGoGait").addEventListener("click", () => {
+      stopAllTimers();
+      document.getElementById("gaitTimer").textContent = "20.0 s";
+      document.getElementById("gaitCount").textContent = "0";
+      show("screen-gait");
+    });
+
+    document.getElementById("btnBackSetup").addEventListener("click", () => {
+      stopAllTimers();
+      show("screen-setup");
+    });
+
+    document.getElementById("btnCancelTap").addEventListener("click", () => { stopAllTimers(); show("screen-menu"); });
+    document.getElementById("btnCancelTremor").addEventListener("click", () => { stopAllTimers(); show("screen-menu"); });
+    document.getElementById("btnCancelGait").addEventListener("click", () => { stopAllTimers(); show("screen-menu"); });
+    document.getElementById("btnReturnMenu").addEventListener("click", () => { updateMenuBadges(); show("screen-menu"); });
+
+    // ---- 1. FINGER TAPPING ----
     let tapInterval = null;
     document.getElementById("btnBeginTap").addEventListener("click", () => {
       state.tapEvents = [];
@@ -271,7 +382,8 @@
           clearInterval(tapInterval);
           state.tapRunning = false;
           document.getElementById("btnBeginTap").disabled = false;
-          show("screen-tremor");
+          state.done.tap = true;
+          finishTest("tap", "Test 1: Tap Test Complete");
         }
       }, 100);
     });
@@ -307,7 +419,7 @@
       el.addEventListener("pointercancel", e => handlePadUp(lbl, e));
     });
 
-    // ---- TREMOR IMU ----
+    // ---- 2. TREMOR IMU ----
     let imuInterval = null;
     function onMotion(e) {
       if (!state.tremorRunning) return;
@@ -332,8 +444,8 @@
         try {
           const resp = await DeviceMotionEvent.requestPermission();
           if (resp !== "granted") {
-            alert("Motion permission denied. Moving to Gait test.");
-            show("screen-gait");
+            alert("Motion permission denied. Returning to menu.");
+            show("screen-menu");
             return;
           }
         } catch (err) {
@@ -357,21 +469,15 @@
           state.tremorRunning = false;
           window.removeEventListener("devicemotion", onMotion);
           document.getElementById("btnBeginTremor").disabled = false;
-          show("screen-gait");
+          state.done.tremor = true;
+          finishTest("tremor", "Test 2: Tremor Test Complete");
         }
       }, 100);
     }
 
     document.getElementById("btnBeginTremor").addEventListener("click", startTremor);
-    document.getElementById("btnSkipTremor").addEventListener("click", () => {
-      clearInterval(imuInterval);
-      state.tremorRunning = false;
-      window.removeEventListener("devicemotion", onMotion);
-      document.getElementById("btnBeginTremor").disabled = false;
-      show("screen-gait");
-    });
 
-    // ---- GAIT IMU ----
+    // ---- 3. GAIT IMU ----
     let gaitInterval = null;
     function onGaitMotion(e) {
       if (!state.gaitRunning) return;
@@ -396,8 +502,8 @@
         try {
           const resp = await DeviceMotionEvent.requestPermission();
           if (resp !== "granted") {
-            alert("Motion permission denied. Finishing without gait data.");
-            finishSession();
+            alert("Motion permission denied. Returning to menu.");
+            show("screen-menu");
             return;
           }
         } catch (err) {
@@ -421,22 +527,17 @@
           state.gaitRunning = false;
           window.removeEventListener("devicemotion", onGaitMotion);
           document.getElementById("btnBeginGait").disabled = false;
-          finishSession();
+          state.done.gait = true;
+          finishTest("gait", "Test 3: Gait Test Complete");
         }
       }, 100);
     }
 
     document.getElementById("btnBeginGait").addEventListener("click", startGait);
-    document.getElementById("btnSkipGait").addEventListener("click", () => {
-      clearInterval(gaitInterval);
-      state.gaitRunning = false;
-      window.removeEventListener("devicemotion", onGaitMotion);
-      document.getElementById("btnBeginGait").disabled = false;
-      finishSession();
-    });
 
-    // ---- COMPUTE SUMMARY ----
-    function finishSession() {
+    // ---- COMPUTE SUMMARY & SHOW DONE ----
+    function finishTest(testKey, titleText) {
+      state.lastCompletedTest = testKey;
       const ks30 = state.tapEvents.filter(ev => ev.type === "down").length;
       const atMean = mean(state.dwellTimes);
       const isVar = variance(state.interTapTimes);
@@ -445,7 +546,8 @@
 
       state.summary = {
         study_id: state.studyId,
-        date_iso: state.dateISO,
+        test_completed: testKey,
+        date_iso: new Date().toISOString(),
         hand: state.hand,
         med_state: state.medState,
         ks_30: ks30,
@@ -458,11 +560,14 @@
         device_info: state.userAgent
       };
 
+      document.getElementById("badgeDoneTest").textContent = `${state.studyId} • ${testKey.toUpperCase()}`;
+      document.getElementById("doneTitle").textContent = titleText;
       document.getElementById("resKS").textContent = ks30;
       document.getElementById("resAT").textContent = atMean.toFixed(1) + " ms";
       document.getElementById("resIS").textContent = isVar.toFixed(0);
       document.getElementById("resRMS").textContent = tremorRms.toFixed(3);
       document.getElementById("resGaitRMS").textContent = gaitRms.toFixed(3);
+      updateMenuBadges();
       show("screen-done");
     }
 
@@ -480,30 +585,29 @@
     }
 
     document.getElementById("btnDlSummary").addEventListener("click", () => {
+      const tag = state.lastCompletedTest;
       const headers = Object.keys(state.summary).join(",");
       const row = Object.values(state.summary).map(v => `"${String(v).replace(/"/g, '""')}"`).join(",");
-      downloadCSV(`${state.studyId}_summary.csv`, `${headers}\n${row}\n`);
+      downloadCSV(`${state.studyId}_${tag}_summary.csv`, `${headers}\n${row}\n`);
     });
 
     document.getElementById("btnDlRaw").addEventListener("click", () => {
+      const tag = state.lastCompletedTest;
       let csv = "study_id,stream,t_ms,type_or_ax,target_or_ay,x_or_az,y_or_gx,gy,gz,interval_ms\n";
-      state.tapEvents.forEach(ev => {
-        csv += `${state.studyId},tap,${ev.t_ms},${ev.type},${ev.target},${ev.x},${ev.y},,,\n`;
-      });
-      state.imuSamples.forEach(s => {
-        csv += `${state.studyId},imu,${s.t_ms},${s.ax},${s.ay},${s.az},${s.gx},${s.gy},${s.gz},${s.interval_ms}\n`;
-      });
-      state.gaitSamples.forEach(s => {
-        csv += `${state.studyId},imu_gait,${s.t_ms},${s.ax},${s.ay},${s.az},${s.gx},${s.gy},${s.gz},${s.interval_ms}\n`;
-      });
-      downloadCSV(`${state.studyId}_raw_events.csv`, csv);
-    });
-
-    document.getElementById("btnRestart").addEventListener("click", () => {
-      state.imuSamples = [];
-      state.gaitSamples = [];
-      state.tapEvents = [];
-      show("screen-setup");
+      if (tag === "tap") {
+        state.tapEvents.forEach(ev => {
+          csv += `${state.studyId},tap,${ev.t_ms},${ev.type},${ev.target},${ev.x},${ev.y},,,\n`;
+        });
+      } else if (tag === "tremor") {
+        state.imuSamples.forEach(s => {
+          csv += `${state.studyId},imu,${s.t_ms},${s.ax},${s.ay},${s.az},${s.gx},${s.gy},${s.gz},${s.interval_ms}\n`;
+        });
+      } else if (tag === "gait") {
+        state.gaitSamples.forEach(s => {
+          csv += `${state.studyId},imu_gait,${s.t_ms},${s.ax},${s.ay},${s.az},${s.gx},${s.gy},${s.gz},${s.interval_ms}\n`;
+        });
+      }
+      downloadCSV(`${state.studyId}_${tag}_raw_events.csv`, csv);
     });
   </script>
 </body>
