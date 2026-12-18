@@ -22,7 +22,7 @@
       background: var(--bg); color: var(--text); min-height: 100vh;
       display: flex; flex-direction: column; align-items: center; padding: 16px;
     }
-    .container { width: 100%; max-width: 520px; }
+    .container { width: 100%; max-width: 540px; }
     .card {
       background: var(--card); border-radius: 16px; padding: 20px;
       box-shadow: 0 10px 25px rgba(0,0,0,0.35); margin-bottom: 16px;
@@ -43,8 +43,8 @@
     button.secondary { background: #334155; color: var(--text); }
     button.success { background: var(--good); color: #052e16; }
     button.menu-btn {
-      text-align: left; display: flex; justify-content: space-between; align-items: center;
-      background: #0f172a; color: var(--text); border: 1px solid #334155; padding: 14px 16px;
+      text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: #0f172a; color: var(--text); border: 1px solid #334155; padding: 13px 15px;
     }
     .hidden { display: none; }
     .timer {
@@ -66,17 +66,29 @@
     .stat-box {
       background: #0f172a; padding: 12px; border-radius: 10px; text-align: center;
     }
-    .stat-val { font-size: 1.25rem; font-weight: 700; color: var(--accent); }
-    .stat-lbl { font-size: 0.78rem; color: var(--muted); }
+    .stat-val { font-size: 1.15rem; font-weight: 700; color: var(--accent); word-break: break-word; }
+    .stat-lbl { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
     .badge {
       display: inline-block; padding: 4px 10px; border-radius: 999px;
       background: #0f172a; color: var(--good); font-size: 0.82rem; font-weight: 600;
     }
     .status-pill {
-      font-size: 0.78rem; padding: 3px 9px; border-radius: 999px;
-      background: #334155; color: var(--muted); font-weight: 600;
+      font-size: 0.76rem; padding: 3px 9px; border-radius: 999px;
+      background: #334155; color: var(--muted); font-weight: 600; white-space: nowrap;
     }
     .status-pill.done { background: #14532d; color: #86efac; }
+    .summary-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .summary-item {
+      background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 12px;
+    }
+    .summary-item-head {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;
+      font-weight: 700; font-size: 0.95rem;
+    }
+    .summary-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; font-size: 0.82rem; color: var(--muted);
+    }
+    .summary-grid strong { color: var(--text); }
   </style>
 </head>
 <body>
@@ -84,16 +96,10 @@
     <!-- STEP 0: SETUP -->
     <div id="screen-setup" class="card">
       <h1>TrackYourMove</h1>
-      <p>Select and complete each test one at a time, download its CSV, then return to the menu for the next test. Do <strong>not</strong> enter your name.</p>
+      <p>Complete bilateral finger tapping, bilateral rest tremor, and gait walk. Download per-test CSVs as you go, or export all data together at the end. Do <strong>not</strong> enter your name.</p>
 
       <label for="studyId">Study ID (auto-filled)</label>
       <input id="studyId" type="text" placeholder="e.g. SRHU-PD-001" />
-
-      <label for="hand">Hand Being Tested</label>
-      <select id="hand">
-        <option value="Right">Right Hand</option>
-        <option value="Left">Left Hand</option>
-      </select>
 
       <label for="medState">Medication State</label>
       <select id="medState">
@@ -102,6 +108,21 @@
         <option value="OFF">OFF Medication</option>
       </select>
 
+      <label for="hyStage">Clinician H&amp;Y Stage (optional)</label>
+      <select id="hyStage">
+        <option value="NA">Not Assessed (NA)</option>
+        <option value="1">Stage 1</option>
+        <option value="1.5">Stage 1.5</option>
+        <option value="2">Stage 2</option>
+        <option value="2.5">Stage 2.5</option>
+        <option value="3">Stage 3</option>
+        <option value="4">Stage 4</option>
+        <option value="5">Stage 5</option>
+      </select>
+
+      <label for="mocaScore">MoCA Score 0–30 (optional)</label>
+      <input id="mocaScore" type="number" min="0" max="30" placeholder="NA" />
+
       <button id="btnContinueMenu" class="success">Continue to Test Menu</button>
     </div>
 
@@ -109,30 +130,41 @@
     <div id="screen-menu" class="card hidden">
       <span class="badge" id="badgeMenuId">ID</span>
       <h2 style="margin-top:8px;">Test Selection Menu</h2>
-      <p>Choose a test below. After it finishes, download its CSV files and come back here for the next test.</p>
+      <p>Complete each slot in order or pick any test. After each test finishes, you can download its CSVs and return here.</p>
 
-      <button id="btnGoTap" class="menu-btn">
-        <span><strong>1. Tap Test</strong> (30 s alternating)</span>
-        <span id="statusTap" class="status-pill">Pending</span>
+      <button class="menu-btn" data-slot="tap_right">
+        <span><strong>1a. Tap Test — Right Hand</strong> (30 s)</span>
+        <span class="status-pill" id="status-tap_right">Pending</span>
       </button>
 
-      <button id="btnGoTremor" class="menu-btn">
-        <span><strong>2. Tremor Test</strong> (20 s rest, forearm on table)</span>
-        <span id="statusTremor" class="status-pill">Pending</span>
+      <button class="menu-btn" data-slot="tap_left">
+        <span><strong>1b. Tap Test — Left Hand</strong> (30 s)</span>
+        <span class="status-pill" id="status-tap_left">Pending</span>
       </button>
 
-      <button id="btnGoGait" class="menu-btn">
-        <span><strong>3. Gait Test</strong> (20 s walk, pocket/waist)</span>
-        <span id="statusGait" class="status-pill">Pending</span>
+      <button class="menu-btn" data-slot="tremor_right">
+        <span><strong>2a. Tremor Test — Right Palm</strong> (20 s)</span>
+        <span class="status-pill" id="status-tremor_right">Pending</span>
       </button>
 
-      <button id="btnBackSetup" class="secondary" style="margin-top:16px;">Change Hand / Medication / ID</button>
+      <button class="menu-btn" data-slot="tremor_left">
+        <span><strong>2b. Tremor Test — Left Palm</strong> (20 s)</span>
+        <span class="status-pill" id="status-tremor_left">Pending</span>
+      </button>
+
+      <button class="menu-btn" data-slot="gait">
+        <span><strong>3. Gait Test — Walk</strong> (20 s, pocket/waist)</span>
+        <span class="status-pill" id="status-gait">Pending</span>
+      </button>
+
+      <button id="btnOpenAllSummary" class="success" style="margin-top:16px;">View All Results &amp; Export All CSVs</button>
+      <button id="btnBackSetup" class="secondary">Change Medication / Metadata / ID</button>
     </div>
 
     <!-- 1. FINGER TAPPING -->
     <div id="screen-tap" class="card hidden">
       <span class="badge" id="badgeTapId">ID</span>
-      <h2 style="margin-top:8px;">Test 1: Alternating Finger Tapping (30 s)</h2>
+      <h2 id="tapTitle" style="margin-top:8px;">Tap Test (30 s)</h2>
       <p>Tap <strong>A</strong> and <strong>B</strong> alternately as fast and accurately as possible.</p>
       <div class="timer" id="tapTimer">30.0 s</div>
       <div style="text-align:center;color:var(--muted);font-size:0.95rem;">
@@ -149,8 +181,8 @@
     <!-- 2. REST TREMOR IMU -->
     <div id="screen-tremor" class="card hidden">
       <span class="badge" id="badgeTremorId">ID</span>
-      <h2 style="margin-top:8px;">Test 2: Hand Tremor — Rest (20 s)</h2>
-      <p>Rest your forearm on a table with your hand relaxed and the phone flat in your palm.</p>
+      <h2 id="tremorTitle" style="margin-top:8px;">Tremor Test — Rest (20 s)</h2>
+      <p id="tremorDesc">Rest your forearm on a table with your palm relaxed and the phone flat in your palm.</p>
       <div class="timer" id="tremorTimer">20.0 s</div>
       <div style="text-align:center;color:var(--muted);font-size:0.9rem;">
         Samples captured: <strong id="imuCount" style="color:var(--text);">0</strong>
@@ -172,49 +204,60 @@
       <button id="btnCancelGait" class="secondary">Back to Menu</button>
     </div>
 
-    <!-- PER-TEST COMPLETE & EXPORT -->
+    <!-- PER-TEST COMPLETE -->
     <div id="screen-done" class="card hidden">
       <span class="badge" id="badgeDoneTest">TEST</span>
       <h2 id="doneTitle" style="margin-top:8px;">Test Complete!</h2>
-      <p>Download this test's CSV files below, send them on WhatsApp (<strong>Attach &rarr; Document</strong>), then return to the menu for the next test.</p>
+      <p>Download this test's CSVs now, return to the menu for the next test, or open the full session summary.</p>
 
       <div class="stats">
         <div class="stat-box">
-          <div class="stat-val" id="resKS">0</div>
-          <div class="stat-lbl">Kinesia Score (KS30)</div>
+          <div class="stat-val" id="resMetric1">0</div>
+          <div class="stat-lbl" id="lblMetric1">Metric 1</div>
         </div>
         <div class="stat-box">
-          <div class="stat-val" id="resAT">0 ms</div>
-          <div class="stat-lbl">Mean Dwell / AT</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-val" id="resIS">0</div>
-          <div class="stat-lbl">Incoordination (Var)</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-val" id="resRMS">0.00</div>
-          <div class="stat-lbl">Tremor RMS (m/s²)</div>
+          <div class="stat-val" id="resMetric2">0</div>
+          <div class="stat-lbl" id="lblMetric2">Metric 2</div>
         </div>
         <div class="stat-box" style="grid-column: span 2;">
-          <div class="stat-val" id="resGaitRMS">0.00</div>
-          <div class="stat-lbl">Gait RMS (m/s²)</div>
+          <div class="stat-val" id="resTier">Pending</div>
+          <div class="stat-lbl">Exploratory Kinematic Tier (Research Only)</div>
         </div>
       </div>
 
-      <button id="btnDlSummary" class="success">1. Download Summary CSV</button>
-      <button id="btnDlRaw">2. Download Raw Events CSV</button>
-      <button id="btnReturnMenu" class="secondary">Move to Next Test (Menu)</button>
+      <button id="btnDlSlotSummary" class="success">1. Download This Test Summary CSV</button>
+      <button id="btnDlSlotRaw">2. Download This Test Raw CSV</button>
+      <button id="btnReturnMenu" class="secondary">Back to Test Menu</button>
+      <button id="btnDoneToAll" class="secondary">View All Results &amp; Export All CSVs</button>
+    </div>
+
+    <!-- ALL RESULTS & COMBINED EXPORT -->
+    <div id="screen-all" class="card hidden">
+      <span class="badge" id="badgeAllId">ID</span>
+      <h2 style="margin-top:8px;">All Tests Summary (Mobile View)</h2>
+      <p>Review all completed slots below and export combined CSV files for WhatsApp (<strong>Attach &rarr; Document</strong>).</p>
+
+      <div id="allSummaryList" class="summary-list"></div>
+
+      <button id="btnDlAllSummary" class="success">Download Combined Summary CSV (All Tests)</button>
+      <button id="btnDlAllRaw">Download Combined Raw Events CSV (All Tests)</button>
+      <button id="btnAllToMenu" class="secondary">Back to Test Menu</button>
     </div>
   </div>
 
   <script>
+    const SLOTS = {
+      tap_right:    { label: "1a. Tap Test — Right Hand",   modality: "tap",    hand: "Right", durationMs: 30000 },
+      tap_left:     { label: "1b. Tap Test — Left Hand",    modality: "tap",    hand: "Left",  durationMs: 30000 },
+      tremor_right: { label: "2a. Tremor Test — Right Palm", modality: "tremor", hand: "Right", durationMs: 20000 },
+      tremor_left:  { label: "2b. Tremor Test — Left Palm",  modality: "tremor", hand: "Left",  durationMs: 20000 },
+      gait:         { label: "3. Gait Test — Walk",          modality: "gait",   hand: "NA",    durationMs: 20000 }
+    };
+
     // Harden Study ID from URL (?id=SRHU-PD-001)
     const params = new URLSearchParams(window.location.search);
     const rawId = params.get("id") || "";
-    const cleanId = rawId
-      .split(/[\s()[\]&]/)[0]
-      .replace(/[^A-Za-z0-9_-]/g, "")
-      .trim();
+    const cleanId = rawId.split(/[\s()[\]&]/)[0].replace(/[^A-Za-z0-9_-]/g, "").trim();
 
     const studyIdInput = document.getElementById("studyId");
     if (cleanId) {
@@ -226,46 +269,37 @@
 
     const state = {
       studyId: "",
-      hand: "Right",
       medState: "NA",
-      dateISO: new Date().toISOString(),
+      hyStage: "NA",
+      mocaScore: "NA",
       userAgent: navigator.userAgent.replace(/,/g, ";"),
-      lastCompletedTest: "session",
-      done: { tap: false, tremor: false, gait: false },
-      tapRunning: false,
-      tapStart: 0,
-      tapDurationMs: 30000,
+      activeSlot: null,
+      running: false,
+      startTime: 0,
+      timerId: null,
       tapEvents: [],
       activeDown: {},
       dwellTimes: [],
       interTapTimes: [],
       lastDownTime: null,
-      tremorRunning: false,
-      tremorStart: 0,
-      tremorDurationMs: 20000,
       imuSamples: [],
-      gaitRunning: false,
-      gaitStart: 0,
-      gaitDurationMs: 20000,
-      gaitSamples: [],
-      summary: {}
+      records: {} // keyed by slot -> { summary, rawRows }
     };
 
+    function sanitizeId(v) {
+      return (v || "").split(/[\s()[\]&]/)[0].replace(/[^A-Za-z0-9_-]/g, "").trim();
+    }
+
     function show(id) {
-      ["screen-setup", "screen-menu", "screen-tap", "screen-tremor", "screen-gait", "screen-done"].forEach(s => {
+      ["screen-setup", "screen-menu", "screen-tap", "screen-tremor", "screen-gait", "screen-done", "screen-all"].forEach(s => {
         document.getElementById(s).classList.toggle("hidden", s !== id);
       });
     }
 
     function updateMenuBadges() {
-      const map = [
-        ["tap", "statusTap"],
-        ["tremor", "statusTremor"],
-        ["gait", "statusGait"]
-      ];
-      map.forEach(([key, elId]) => {
-        const el = document.getElementById(elId);
-        if (state.done[key]) {
+      Object.keys(SLOTS).forEach(slot => {
+        const el = document.getElementById("status-" + slot);
+        if (state.records[slot]) {
           el.textContent = "Completed";
           el.classList.add("done");
         } else {
@@ -276,8 +310,7 @@
     }
 
     function mean(arr) {
-      if (!arr.length) return 0;
-      return arr.reduce((a, b) => a + b, 0) / arr.length;
+      return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
     }
 
     function variance(arr) {
@@ -288,123 +321,116 @@
 
     function computeDetrendedRMS(samples) {
       if (!samples.length) return 0;
-      const mags = samples.map(s => {
-        const ax = parseFloat(s.ax), ay = parseFloat(s.ay), az = parseFloat(s.az);
-        return Math.sqrt(ax * ax + ay * ay + az * az);
-      });
+      const mags = samples.map(s => Math.sqrt(s.ax * s.ax + s.ay * s.ay + s.az * s.az));
       const m = mean(mags);
       return Math.sqrt(mean(mags.map(v => Math.pow(v - m, 2))));
     }
 
-    function stopAllTimers() {
-      clearInterval(tapInterval);
-      clearInterval(imuInterval);
-      clearInterval(gaitInterval);
-      state.tapRunning = false;
-      state.tremorRunning = false;
-      state.gaitRunning = false;
+    function stopActiveTest() {
+      clearInterval(state.timerId);
+      state.timerId = null;
+      state.running = false;
       window.removeEventListener("devicemotion", onMotion);
-      window.removeEventListener("devicemotion", onGaitMotion);
       document.getElementById("btnBeginTap").disabled = false;
       document.getElementById("btnBeginTremor").disabled = false;
       document.getElementById("btnBeginGait").disabled = false;
     }
 
+    function setBadges(tag) {
+      ["badgeMenuId", "badgeTapId", "badgeTremorId", "badgeGaitId", "badgeAllId"].forEach(id => {
+        document.getElementById(id).textContent = tag;
+      });
+    }
+
     // ---- SETUP -> MENU ----
     document.getElementById("btnContinueMenu").addEventListener("click", () => {
-      const typed = (studyIdInput.value || "").split(/[\s()[\]&]/)[0].replace(/[^A-Za-z0-9_-]/g, "").trim();
-      state.studyId = typed || "UNKNOWN";
+      state.studyId = sanitizeId(studyIdInput.value) || "UNKNOWN";
       studyIdInput.value = state.studyId;
-      state.hand = document.getElementById("hand").value;
       state.medState = document.getElementById("medState").value;
-      state.dateISO = new Date().toISOString();
+      state.hyStage = document.getElementById("hyStage").value;
+      const mocaVal = document.getElementById("mocaScore").value.trim();
+      state.mocaScore = mocaVal === "" ? "NA" : mocaVal;
 
-      const tag = `${state.studyId} • ${state.hand}`;
-      document.getElementById("badgeMenuId").textContent = tag;
-      document.getElementById("badgeTapId").textContent = tag;
-      document.getElementById("badgeTremorId").textContent = tag;
-      document.getElementById("badgeGaitId").textContent = tag;
+      setBadges(state.studyId);
       updateMenuBadges();
       show("screen-menu");
     });
 
-    // ---- MENU NAVIGATION ----
-    document.getElementById("btnGoTap").addEventListener("click", () => {
-      stopAllTimers();
-      document.getElementById("tapTimer").textContent = "30.0 s";
-      document.getElementById("tapCount").textContent = "0";
-      show("screen-tap");
+    // ---- MENU -> SLOT ----
+    document.querySelectorAll(".menu-btn[data-slot]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        stopActiveTest();
+        const slot = btn.getAttribute("data-slot");
+        const cfg = SLOTS[slot];
+        state.activeSlot = slot;
+
+        if (cfg.modality === "tap") {
+          document.getElementById("tapTitle").textContent = `${cfg.label} (30 s)`;
+          document.getElementById("tapTimer").textContent = "30.0 s";
+          document.getElementById("tapCount").textContent = "0";
+          show("screen-tap");
+        } else if (cfg.modality === "tremor") {
+          document.getElementById("tremorTitle").textContent = `${cfg.label} (20 s)`;
+          document.getElementById("tremorDesc").textContent =
+            `Rest your ${cfg.hand.toLowerCase()} forearm on a table with your palm relaxed and the phone flat in your ${cfg.hand.toLowerCase()} palm.`;
+          document.getElementById("tremorTimer").textContent = "20.0 s";
+          document.getElementById("imuCount").textContent = "0";
+          show("screen-tremor");
+        } else {
+          document.getElementById("gaitTimer").textContent = "20.0 s";
+          document.getElementById("gaitCount").textContent = "0";
+          show("screen-gait");
+        }
+      });
     });
 
-    document.getElementById("btnGoTremor").addEventListener("click", () => {
-      stopAllTimers();
-      document.getElementById("tremorTimer").textContent = "20.0 s";
-      document.getElementById("imuCount").textContent = "0";
-      show("screen-tremor");
-    });
-
-    document.getElementById("btnGoGait").addEventListener("click", () => {
-      stopAllTimers();
-      document.getElementById("gaitTimer").textContent = "20.0 s";
-      document.getElementById("gaitCount").textContent = "0";
-      show("screen-gait");
-    });
-
-    document.getElementById("btnBackSetup").addEventListener("click", () => {
-      stopAllTimers();
-      show("screen-setup");
-    });
-
-    document.getElementById("btnCancelTap").addEventListener("click", () => { stopAllTimers(); show("screen-menu"); });
-    document.getElementById("btnCancelTremor").addEventListener("click", () => { stopAllTimers(); show("screen-menu"); });
-    document.getElementById("btnCancelGait").addEventListener("click", () => { stopAllTimers(); show("screen-menu"); });
+    document.getElementById("btnBackSetup").addEventListener("click", () => { stopActiveTest(); show("screen-setup"); });
+    document.getElementById("btnCancelTap").addEventListener("click", () => { stopActiveTest(); show("screen-menu"); });
+    document.getElementById("btnCancelTremor").addEventListener("click", () => { stopActiveTest(); show("screen-menu"); });
+    document.getElementById("btnCancelGait").addEventListener("click", () => { stopActiveTest(); show("screen-menu"); });
     document.getElementById("btnReturnMenu").addEventListener("click", () => { updateMenuBadges(); show("screen-menu"); });
+    document.getElementById("btnOpenAllSummary").addEventListener("click", () => { renderAllSummary(); show("screen-all"); });
+    document.getElementById("btnDoneToAll").addEventListener("click", () => { renderAllSummary(); show("screen-all"); });
+    document.getElementById("btnAllToMenu").addEventListener("click", () => { updateMenuBadges(); show("screen-menu"); });
 
-    // ---- 1. FINGER TAPPING ----
-    let tapInterval = null;
+    // ---- TAP TEST ----
     document.getElementById("btnBeginTap").addEventListener("click", () => {
+      const cfg = SLOTS[state.activeSlot];
       state.tapEvents = [];
       state.dwellTimes = [];
       state.interTapTimes = [];
       state.lastDownTime = null;
       state.activeDown = {};
-      state.tapRunning = true;
-      state.tapStart = performance.now();
-      document.getElementById("tapCount").textContent = "0";
-      document.getElementById("tapTimer").textContent = "30.0 s";
+      state.running = true;
+      state.startTime = performance.now();
       document.getElementById("btnBeginTap").disabled = true;
 
-      tapInterval = setInterval(() => {
-        const elapsed = performance.now() - state.tapStart;
-        const left = Math.max(0, (state.tapDurationMs - elapsed) / 1000);
+      state.timerId = setInterval(() => {
+        const elapsed = performance.now() - state.startTime;
+        const left = Math.max(0, (cfg.durationMs - elapsed) / 1000);
         document.getElementById("tapTimer").textContent = left.toFixed(1) + " s";
-        if (elapsed >= state.tapDurationMs) {
-          clearInterval(tapInterval);
-          state.tapRunning = false;
-          document.getElementById("btnBeginTap").disabled = false;
-          state.done.tap = true;
-          finishTest("tap", "Test 1: Tap Test Complete");
+        if (elapsed >= cfg.durationMs) {
+          stopActiveTest();
+          finalizeTapSlot(state.activeSlot);
         }
       }, 100);
     });
 
     function handlePadDown(target, e) {
       e.preventDefault();
-      if (!state.tapRunning) return;
-      const t = performance.now() - state.tapStart;
+      if (!state.running) return;
+      const t = performance.now() - state.startTime;
       state.activeDown[target] = t;
       state.tapEvents.push({ t_ms: t.toFixed(2), type: "down", target, x: (e.clientX || 0).toFixed(1), y: (e.clientY || 0).toFixed(1) });
-      if (state.lastDownTime !== null) {
-        state.interTapTimes.push(t - state.lastDownTime);
-      }
+      if (state.lastDownTime !== null) state.interTapTimes.push(t - state.lastDownTime);
       state.lastDownTime = t;
       document.getElementById("tapCount").textContent = state.tapEvents.filter(ev => ev.type === "down").length;
     }
 
     function handlePadUp(target, e) {
       e.preventDefault();
-      if (!state.tapRunning) return;
-      const t = performance.now() - state.tapStart;
+      if (!state.running) return;
+      const t = performance.now() - state.startTime;
       if (state.activeDown[target] !== undefined) {
         state.dwellTimes.push(t - state.activeDown[target]);
         delete state.activeDown[target];
@@ -419,27 +445,54 @@
       el.addEventListener("pointercancel", e => handlePadUp(lbl, e));
     });
 
-    // ---- 2. TREMOR IMU ----
-    let imuInterval = null;
+    function finalizeTapSlot(slot) {
+      const cfg = SLOTS[slot];
+      const ks30 = state.tapEvents.filter(ev => ev.type === "down").length;
+      const atMean = mean(state.dwellTimes);
+      const isVar = variance(state.interTapTimes);
+
+      let tier = "Insufficient_Data";
+      if (ks30 >= 70 && isVar < 15000) tier = "Tier_0_Baseline";
+      else if (ks30 >= 45) tier = "Tier_1_Mild_Variance";
+      else if (ks30 >= 25) tier = "Tier_2_Moderate_Variance";
+      else if (ks30 > 0) tier = "Tier_3_Marked_Variance";
+
+      const rawRows = state.tapEvents.map(ev => ({
+        study_id: state.studyId, slot, stream: "tap", hand: cfg.hand,
+        t_ms: ev.t_ms, col1: ev.type, col2: ev.target, col3: ev.x, col4: ev.y, col5: "", col6: "", col7: ""
+      }));
+
+      const summary = {
+        study_id: state.studyId, slot, test_label: cfg.label, modality: "tap", hand: cfg.hand,
+        med_state: state.medState, hy_stage: state.hyStage, moca_score: state.mocaScore,
+        date_iso: new Date().toISOString(), ks_30: ks30, at_mean_ms: atMean.toFixed(2),
+        is_var_ms2: isVar.toFixed(2), sample_count: rawRows.length, rms_ms2: "",
+        exploratory_kinematic_tier: tier, tier_basis: "placeholder_rule_v0", device_info: state.userAgent
+      };
+
+      state.records[slot] = { summary, rawRows };
+      showDoneScreen(slot, `${ks30} taps`, "Kinesia Score (KS30)", `${atMean.toFixed(1)} ms`, "Mean Dwell / AT", tier);
+    }
+
+    // ---- IMU (TREMOR & GAIT) ----
     function onMotion(e) {
-      if (!state.tremorRunning) return;
-      const t = performance.now() - state.tremorStart;
+      if (!state.running) return;
+      const t = performance.now() - state.startTime;
       const acc = e.acceleration || e.accelerationIncludingGravity || {};
       const rot = e.rotationRate || {};
       state.imuSamples.push({
         t_ms: t.toFixed(2),
-        ax: (acc.x ?? 0).toFixed(4),
-        ay: (acc.y ?? 0).toFixed(4),
-        az: (acc.z ?? 0).toFixed(4),
-        gx: (rot.alpha ?? 0).toFixed(4),
-        gy: (rot.beta ?? 0).toFixed(4),
-        gz: (rot.gamma ?? 0).toFixed(4),
-        interval_ms: (e.interval ?? 0).toFixed(2)
+        ax: Number(acc.x ?? 0), ay: Number(acc.y ?? 0), az: Number(acc.z ?? 0),
+        gx: Number(rot.alpha ?? 0), gy: Number(rot.beta ?? 0), gz: Number(rot.gamma ?? 0),
+        interval_ms: Number(e.interval ?? 0)
       });
-      document.getElementById("imuCount").textContent = state.imuSamples.length;
+      const cfg = SLOTS[state.activeSlot];
+      const countEl = cfg.modality === "gait" ? "gaitCount" : "imuCount";
+      document.getElementById(countEl).textContent = state.imuSamples.length;
     }
 
-    async function startTremor() {
+    async function startIMUSlot(slot) {
+      const cfg = SLOTS[slot];
       if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
         try {
           const resp = await DeviceMotionEvent.requestPermission();
@@ -453,125 +506,101 @@
         }
       }
       state.imuSamples = [];
-      state.tremorRunning = true;
-      state.tremorStart = performance.now();
-      document.getElementById("imuCount").textContent = "0";
-      document.getElementById("tremorTimer").textContent = "20.0 s";
-      document.getElementById("btnBeginTremor").disabled = true;
+      state.running = true;
+      state.startTime = performance.now();
+      const btnId = cfg.modality === "gait" ? "btnBeginGait" : "btnBeginTremor";
+      const timerId = cfg.modality === "gait" ? "gaitTimer" : "tremorTimer";
+      document.getElementById(btnId).disabled = true;
       window.addEventListener("devicemotion", onMotion);
 
-      imuInterval = setInterval(() => {
-        const elapsed = performance.now() - state.tremorStart;
-        const left = Math.max(0, (state.tremorDurationMs - elapsed) / 1000);
-        document.getElementById("tremorTimer").textContent = left.toFixed(1) + " s";
-        if (elapsed >= state.tremorDurationMs) {
-          clearInterval(imuInterval);
-          state.tremorRunning = false;
-          window.removeEventListener("devicemotion", onMotion);
-          document.getElementById("btnBeginTremor").disabled = false;
-          state.done.tremor = true;
-          finishTest("tremor", "Test 2: Tremor Test Complete");
+      state.timerId = setInterval(() => {
+        const elapsed = performance.now() - state.startTime;
+        const left = Math.max(0, (cfg.durationMs - elapsed) / 1000);
+        document.getElementById(timerId).textContent = left.toFixed(1) + " s";
+        if (elapsed >= cfg.durationMs) {
+          stopActiveTest();
+          finalizeIMUSlot(slot);
         }
       }, 100);
     }
 
-    document.getElementById("btnBeginTremor").addEventListener("click", startTremor);
-
-    // ---- 3. GAIT IMU ----
-    let gaitInterval = null;
-    function onGaitMotion(e) {
-      if (!state.gaitRunning) return;
-      const t = performance.now() - state.gaitStart;
-      const acc = e.acceleration || e.accelerationIncludingGravity || {};
-      const rot = e.rotationRate || {};
-      state.gaitSamples.push({
-        t_ms: t.toFixed(2),
-        ax: (acc.x ?? 0).toFixed(4),
-        ay: (acc.y ?? 0).toFixed(4),
-        az: (acc.z ?? 0).toFixed(4),
-        gx: (rot.alpha ?? 0).toFixed(4),
-        gy: (rot.beta ?? 0).toFixed(4),
-        gz: (rot.gamma ?? 0).toFixed(4),
-        interval_ms: (e.interval ?? 0).toFixed(2)
-      });
-      document.getElementById("gaitCount").textContent = state.gaitSamples.length;
-    }
-
-    async function startGait() {
-      if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
-        try {
-          const resp = await DeviceMotionEvent.requestPermission();
-          if (resp !== "granted") {
-            alert("Motion permission denied. Returning to menu.");
-            show("screen-menu");
-            return;
-          }
-        } catch (err) {
-          alert("Could not request motion sensor: " + err.message);
+    function finalizeIMUSlot(slot) {
+      const cfg = SLOTS[slot];
+      const rms = computeDetrendedRMS(state.imuSamples);
+      const n = state.imuSamples.length;
+      let tier = "Insufficient_Data";
+      if (n >= 20) {
+        if (cfg.modality === "tremor") {
+          tier = rms < 0.25 ? "Tier_0_Baseline" : rms < 0.75 ? "Tier_1_Mild_Variance" : rms < 1.5 ? "Tier_2_Moderate_Variance" : "Tier_3_Marked_Variance";
+        } else {
+          tier = rms < 0.8 ? "Tier_0_Baseline" : rms < 2.0 ? "Tier_1_Mild_Variance" : rms < 3.5 ? "Tier_2_Moderate_Variance" : "Tier_3_Marked_Variance";
         }
       }
-      state.gaitSamples = [];
-      state.gaitRunning = true;
-      state.gaitStart = performance.now();
-      document.getElementById("gaitCount").textContent = "0";
-      document.getElementById("gaitTimer").textContent = "20.0 s";
-      document.getElementById("btnBeginGait").disabled = true;
-      window.addEventListener("devicemotion", onGaitMotion);
 
-      gaitInterval = setInterval(() => {
-        const elapsed = performance.now() - state.gaitStart;
-        const left = Math.max(0, (state.gaitDurationMs - elapsed) / 1000);
-        document.getElementById("gaitTimer").textContent = left.toFixed(1) + " s";
-        if (elapsed >= state.gaitDurationMs) {
-          clearInterval(gaitInterval);
-          state.gaitRunning = false;
-          window.removeEventListener("devicemotion", onGaitMotion);
-          document.getElementById("btnBeginGait").disabled = false;
-          state.done.gait = true;
-          finishTest("gait", "Test 3: Gait Test Complete");
-        }
-      }, 100);
-    }
+      const streamName = cfg.modality === "gait" ? "imu_gait" : "imu";
+      const rawRows = state.imuSamples.map(s => ({
+        study_id: state.studyId, slot, stream: streamName, hand: cfg.hand,
+        t_ms: s.t_ms,
+        col1: s.ax.toFixed(4), col2: s.ay.toFixed(4), col3: s.az.toFixed(4),
+        col4: s.gx.toFixed(4), col5: s.gy.toFixed(4), col6: s.gz.toFixed(4), col7: s.interval_ms.toFixed(2)
+      }));
 
-    document.getElementById("btnBeginGait").addEventListener("click", startGait);
-
-    // ---- COMPUTE SUMMARY & SHOW DONE ----
-    function finishTest(testKey, titleText) {
-      state.lastCompletedTest = testKey;
-      const ks30 = state.tapEvents.filter(ev => ev.type === "down").length;
-      const atMean = mean(state.dwellTimes);
-      const isVar = variance(state.interTapTimes);
-      const tremorRms = computeDetrendedRMS(state.imuSamples);
-      const gaitRms = computeDetrendedRMS(state.gaitSamples);
-
-      state.summary = {
-        study_id: state.studyId,
-        test_completed: testKey,
-        date_iso: new Date().toISOString(),
-        hand: state.hand,
-        med_state: state.medState,
-        ks_30: ks30,
-        at_mean_ms: atMean.toFixed(2),
-        is_var_ms2: isVar.toFixed(2),
-        imu_samples: state.imuSamples.length,
-        tremor_rms_ms2: tremorRms.toFixed(4),
-        gait_samples: state.gaitSamples.length,
-        gait_rms_ms2: gaitRms.toFixed(4),
-        device_info: state.userAgent
+      const summary = {
+        study_id: state.studyId, slot, test_label: cfg.label, modality: cfg.modality, hand: cfg.hand,
+        med_state: state.medState, hy_stage: state.hyStage, moca_score: state.mocaScore,
+        date_iso: new Date().toISOString(), ks_30: "", at_mean_ms: "", is_var_ms2: "",
+        sample_count: n, rms_ms2: rms.toFixed(4),
+        exploratory_kinematic_tier: tier, tier_basis: "placeholder_rule_v0", device_info: state.userAgent
       };
 
-      document.getElementById("badgeDoneTest").textContent = `${state.studyId} • ${testKey.toUpperCase()}`;
-      document.getElementById("doneTitle").textContent = titleText;
-      document.getElementById("resKS").textContent = ks30;
-      document.getElementById("resAT").textContent = atMean.toFixed(1) + " ms";
-      document.getElementById("resIS").textContent = isVar.toFixed(0);
-      document.getElementById("resRMS").textContent = tremorRms.toFixed(3);
-      document.getElementById("resGaitRMS").textContent = gaitRms.toFixed(3);
+      state.records[slot] = { summary, rawRows };
+      showDoneScreen(slot, `${rms.toFixed(3)} m/s²`, "Detrended RMS", `${n} pts`, "Samples Captured", tier);
+    }
+
+    document.getElementById("btnBeginTremor").addEventListener("click", () => startIMUSlot(state.activeSlot));
+    document.getElementById("btnBeginGait").addEventListener("click", () => startIMUSlot(state.activeSlot));
+
+    function showDoneScreen(slot, m1, l1, m2, l2, tier) {
+      const cfg = SLOTS[slot];
+      document.getElementById("badgeDoneTest").textContent = `${state.studyId} • ${slot.toUpperCase()}`;
+      document.getElementById("doneTitle").textContent = `${cfg.label} Complete`;
+      document.getElementById("resMetric1").textContent = m1;
+      document.getElementById("lblMetric1").textContent = l1;
+      document.getElementById("resMetric2").textContent = m2;
+      document.getElementById("lblMetric2").textContent = l2;
+      document.getElementById("resTier").textContent = tier;
       updateMenuBadges();
       show("screen-done");
     }
 
-    // ---- CSV DOWNLOADS ----
+    // ---- MOBILE ALL-TESTS SUMMARY ----
+    function renderAllSummary() {
+      const list = document.getElementById("allSummaryList");
+      list.innerHTML = "";
+      Object.keys(SLOTS).forEach(slot => {
+        const cfg = SLOTS[slot];
+        const rec = state.records[slot];
+        const div = document.createElement("div");
+        div.className = "summary-item";
+        if (!rec) {
+          div.innerHTML = `<div class="summary-item-head"><span>${cfg.label}</span><span class="status-pill">Pending</span></div>`;
+        } else {
+          const s = rec.summary;
+          const detail = s.modality === "tap"
+            ? `KS30: <strong>${s.ks_30}</strong> • Dwell: <strong>${s.at_mean_ms} ms</strong>`
+            : `RMS: <strong>${s.rms_ms2} m/s²</strong> • Samples: <strong>${s.sample_count}</strong>`;
+          div.innerHTML = `
+            <div class="summary-item-head"><span>${cfg.label}</span><span class="status-pill done">Completed</span></div>
+            <div class="summary-grid">
+              <div>${detail}</div>
+              <div>Tier: <strong>${s.exploratory_kinematic_tier}</strong></div>
+            </div>`;
+        }
+        list.appendChild(div);
+      });
+    }
+
+    // ---- CSV EXPORT ----
     function downloadCSV(filename, text) {
       const blob = new Blob([text], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
@@ -584,30 +613,46 @@
       URL.revokeObjectURL(url);
     }
 
-    document.getElementById("btnDlSummary").addEventListener("click", () => {
-      const tag = state.lastCompletedTest;
-      const headers = Object.keys(state.summary).join(",");
-      const row = Object.values(state.summary).map(v => `"${String(v).replace(/"/g, '""')}"`).join(",");
-      downloadCSV(`${state.studyId}_${tag}_summary.csv`, `${headers}\n${row}\n`);
+    function summariesToCSV(summaries) {
+      if (!summaries.length) return "";
+      const headers = Object.keys(summaries[0]).join(",");
+      const rows = summaries.map(obj =>
+        Object.values(obj).map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")
+      );
+      return `${headers}\n${rows.join("\n")}\n`;
+    }
+
+    function rawRowsToCSV(rows) {
+      const headers = "study_id,slot,stream,hand,t_ms,col1_type_or_ax,col2_target_or_ay,col3_x_or_az,col4_y_or_gx,col5_gy,col6_gz,col7_interval_ms";
+      const lines = rows.map(r =>
+        [r.study_id, r.slot, r.stream, r.hand, r.t_ms, r.col1, r.col2, r.col3, r.col4, r.col5, r.col6, r.col7]
+          .map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")
+      );
+      return `${headers}\n${lines.join("\n")}\n`;
+    }
+
+    document.getElementById("btnDlSlotSummary").addEventListener("click", () => {
+      const rec = state.records[state.activeSlot];
+      if (!rec) return;
+      downloadCSV(`${state.studyId}_${state.activeSlot}_summary.csv`, summariesToCSV([rec.summary]));
     });
 
-    document.getElementById("btnDlRaw").addEventListener("click", () => {
-      const tag = state.lastCompletedTest;
-      let csv = "study_id,stream,t_ms,type_or_ax,target_or_ay,x_or_az,y_or_gx,gy,gz,interval_ms\n";
-      if (tag === "tap") {
-        state.tapEvents.forEach(ev => {
-          csv += `${state.studyId},tap,${ev.t_ms},${ev.type},${ev.target},${ev.x},${ev.y},,,\n`;
-        });
-      } else if (tag === "tremor") {
-        state.imuSamples.forEach(s => {
-          csv += `${state.studyId},imu,${s.t_ms},${s.ax},${s.ay},${s.az},${s.gx},${s.gy},${s.gz},${s.interval_ms}\n`;
-        });
-      } else if (tag === "gait") {
-        state.gaitSamples.forEach(s => {
-          csv += `${state.studyId},imu_gait,${s.t_ms},${s.ax},${s.ay},${s.az},${s.gx},${s.gy},${s.gz},${s.interval_ms}\n`;
-        });
-      }
-      downloadCSV(`${state.studyId}_${tag}_raw_events.csv`, csv);
+    document.getElementById("btnDlSlotRaw").addEventListener("click", () => {
+      const rec = state.records[state.activeSlot];
+      if (!rec) return;
+      downloadCSV(`${state.studyId}_${state.activeSlot}_raw_events.csv`, rawRowsToCSV(rec.rawRows));
+    });
+
+    document.getElementById("btnDlAllSummary").addEventListener("click", () => {
+      const summaries = Object.keys(SLOTS).map(k => state.records[k]?.summary).filter(Boolean);
+      if (!summaries.length) { alert("No tests completed yet."); return; }
+      downloadCSV(`${state.studyId}_all_summary.csv`, summariesToCSV(summaries));
+    });
+
+    document.getElementById("btnDlAllRaw").addEventListener("click", () => {
+      const rows = Object.keys(SLOTS).flatMap(k => state.records[k]?.rawRows || []);
+      if (!rows.length) { alert("No raw samples captured yet."); return; }
+      downloadCSV(`${state.studyId}_all_raw_events.csv`, rawRowsToCSV(rows));
     });
   </script>
 </body>
