@@ -3,45 +3,66 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TrackYourMove — Kinematic Suite (SRHU / HIMS)</title>
+  <title>TrackYourMove — Kinematic Suite (PMDL)</title>
   <style>
     :root {
-      --bg: #f4f7fa;
-      --card: #ffffff;
+      --bg: #f6f8fb;
+      --card: rgba(255, 255, 255, 0.9);
       --ink: #0f2537;
       --muted: #526575;
       --accent: #0b6e75;
       --accent-dark: #074c52;
-      --warn: #b45309;
       --danger: #b91c1c;
       --ok: #15803d;
-      --border: #d6e0e8;
+      --border: rgba(15, 37, 55, 0.12);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-      background: var(--bg);
+      background-color: var(--bg);
       color: var(--ink);
       line-height: 1.45;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+    /* Subtle ambient RGB / aurora mesh gradient behind white cards */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: -20%;
+      z-index: -1;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(255, 65, 108, 0.16), transparent 45%),
+        radial-gradient(circle at 82% 18%, rgba(0, 212, 255, 0.16), transparent 48%),
+        radial-gradient(circle at 50% 85%, rgba(72, 229, 130, 0.15), transparent 50%),
+        radial-gradient(circle at 88% 78%, rgba(120, 90, 255, 0.14), transparent 45%);
+      filter: blur(48px);
+      animation: auroraDrift 18s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+    @keyframes auroraDrift {
+      0%   { transform: translate3d(-2%, -2%, 0) scale(1); }
+      50%  { transform: translate3d(2%, 1.5%, 0) scale(1.04); }
+      100% { transform: translate3d(-1.5%, 2.5%, 0) scale(1.02); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      body::before { animation: none; }
     }
     .wrap { max-width: 820px; margin: 0 auto; padding: 16px; }
-    header {
+    header, .card {
       background: var(--card);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 16px 18px;
       margin-bottom: 14px;
+      box-shadow: 0 8px 24px rgba(15, 37, 55, 0.05);
     }
     header h1 { margin: 0 0 4px; font-size: 1.25rem; }
     header p { margin: 0; color: var(--muted); font-size: 0.9rem; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px 18px;
-      margin-bottom: 14px;
-    }
     .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
     label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
     input, select {
@@ -50,11 +71,11 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       font-size: 0.95rem;
-      background: #fff;
+      background: rgba(255, 255, 255, 0.95);
       color: var(--ink);
     }
     .consent-box {
-      background: #eef6f7;
+      background: rgba(238, 246, 247, 0.85);
       border: 1px solid #b6d8dc;
       border-radius: 10px;
       padding: 12px;
@@ -67,14 +88,14 @@
     .slot-btn {
       text-align: left;
       border: 1.5px solid var(--border);
-      background: #fff;
+      background: rgba(255, 255, 255, 0.92);
       border-radius: 12px;
       padding: 12px;
       cursor: pointer;
-      transition: border-color 0.15s, transform 0.05s;
+      transition: border-color 0.15s, transform 0.08s;
     }
-    .slot-btn:hover { border-color: var(--accent); }
-    .slot-btn.active { border-color: var(--accent); background: #eff9fa; }
+    .slot-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .slot-btn.active { border-color: var(--accent); background: rgba(239, 249, 250, 0.96); }
     .slot-btn strong { display: block; font-size: 0.98rem; }
     .slot-btn span { font-size: 0.8rem; color: var(--muted); }
     .badge {
@@ -84,83 +105,43 @@
       padding: 2px 8px;
       border-radius: 999px;
       background: #e2ecf2;
-      color: var(--ink);
     }
     .badge.done { background: #dcfce7; color: var(--ok); font-weight: 600; }
     .stage {
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 16px;
-      background: #fafcfd;
+      background: rgba(255, 255, 255, 0.94);
       margin-top: 10px;
     }
-    .phase-banner {
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--accent-dark);
-      margin-bottom: 6px;
+    .phase-banner { font-size: 1.2rem; font-weight: 700; color: var(--accent-dark); margin-bottom: 6px; }
+    .countdown { font-size: 2.2rem; font-weight: 800; font-variant-numeric: tabular-nums; margin: 6px 0; }
+    .script-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin: 10px 0;
+      font-size: 0.88rem;
     }
-    .countdown {
-      font-size: 2.2rem;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      margin: 6px 0;
-    }
-    .tap-arena {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-      margin: 14px 0;
-      user-select: none;
-      touch-action: manipulation;
-    }
+    .script-card ol { margin: 6px 0 0 18px; padding: 0; }
+    .script-card li { margin: 3px 0; }
+    .tap-arena { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; touch-action: manipulation; }
     .tap-pad {
       height: 170px;
       border: 2px solid var(--accent);
       border-radius: 16px;
-      background: #e6f4f5;
+      background: rgba(230, 244, 245, 0.9);
       color: var(--accent-dark);
       font-size: 1.35rem;
       font-weight: 800;
       cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
     }
-    .tap-pad:active, .tap-pad.pressed { background: var(--accent); color: #fff; transform: scale(0.98); }
+    .tap-pad.pressed { background: var(--accent); color: #fff; }
     .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-    button.primary {
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: 10px;
-      padding: 11px 16px;
-      font-size: 0.95rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    button.secondary {
-      background: #e8eef3;
-      color: var(--ink);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 0.92rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button.danger {
-      background: var(--danger);
-      color: #fff;
-      border: none;
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 0.92rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
+    button.primary { background: var(--accent); color: #fff; border: none; border-radius: 10px; padding: 11px 16px; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #e8eef3; color: var(--ink); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; font-weight: 600; cursor: pointer; }
+    button.danger { background: var(--danger); color: #fff; border: none; border-radius: 10px; padding: 10px 14px; font-weight: 700; cursor: pointer; }
     .status { font-size: 0.88rem; color: var(--muted); margin-top: 8px; }
     .log-list { font-size: 0.84rem; max-height: 220px; overflow: auto; border-top: 1px solid var(--border); margin-top: 10px; padding-top: 8px; }
     .log-item { padding: 6px 0; border-bottom: 1px dashed #e2e8f0; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
@@ -172,15 +153,12 @@
 <div class="wrap">
   <header>
     <h1>TrackYourMove — Kinematic Suite</h1>
-    <p>100% client-side execution • Zero cloud upload • Local CSV export linked only by coded Study ID</p>
+    <p>PMDL (Protein Misfolding Disorder Lab) • 100% client-side execution • Zero cloud upload • Local CSV export by coded Study ID</p>
   </header>
 
   <section class="card">
     <div class="grid2">
-      <div>
-        <label for="studyId">Coded Study ID</label>
-        <input id="studyId" type="text" placeholder="SRHU-PD-001" autocomplete="off" />
-      </div>
+      <div><label for="studyId">Coded Study ID</label><input id="studyId" type="text" placeholder="PMDL-PD-001" autocomplete="off" /></div>
       <div>
         <label for="medState">Medication State</label>
         <select id="medState">
@@ -189,46 +167,30 @@
           <option value="OFF">OFF</option>
         </select>
       </div>
-      <div>
-        <label for="ageYears">Age (years)</label>
-        <input id="ageYears" type="number" min="18" max="110" placeholder="62" />
-      </div>
+      <div><label for="ageYears">Age (years)</label><input id="ageYears" type="number" min="18" max="110" placeholder="62" /></div>
       <div>
         <label for="sex">Sex</label>
-        <select id="sex">
-          <option value="">—</option>
-          <option value="F">Female</option>
-          <option value="M">Male</option>
-          <option value="O">Other</option>
-        </select>
+        <select id="sex"><option value="">—</option><option value="F">Female</option><option value="M">Male</option><option value="O">Other</option></select>
       </div>
-      <div>
-        <label for="weightKg">Weight (kg)</label>
-        <input id="weightKg" type="number" min="25" max="200" step="0.1" placeholder="68" />
-      </div>
-      <div>
-        <label for="hyStage">H&amp;Y Stage (CRF)</label>
-        <input id="hyStage" type="text" placeholder="e.g., 2.0" />
-      </div>
-      <div>
-        <label for="mocaScore">MoCA (CRF)</label>
-        <input id="mocaScore" type="number" min="0" max="30" placeholder="26" />
-      </div>
+      <div><label for="weightKg">Weight (kg)</label><input id="weightKg" type="number" min="25" max="200" step="0.1" placeholder="68" /></div>
+      <div><label for="hyStage">H&amp;Y Stage (CRF)</label><input id="hyStage" type="text" placeholder="e.g., 2.0" /></div>
+      <div><label for="mocaScore">MoCA (CRF)</label><input id="mocaScore" type="number" min="0" max="30" placeholder="26" /></div>
     </div>
 
     <div class="consent-box">
       <strong>Research-Only Consent (No names/contacts collected here)</strong>
       <label><input type="checkbox" id="consentResearch" /> I confirm research-only participation linked solely by the coded Study ID.</label>
-      <label><input type="checkbox" id="consentIso" /> I understand all CSV recordings remain local on this device and are not uploaded to GitHub.</label>
+      <label><input type="checkbox" id="consentIso" /> I understand all CSV recordings remain local on this device and are not uploaded to external servers.</label>
     </div>
 
     <div class="pill-row">
       <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;">
         <input type="checkbox" id="gaitVoiceToggle" checked />
-        Voice-over cues (Gait &amp; Sit-to-Stand test only)
+        Voice-over cues (Gait &amp; Sit-to-Stand 60 s test only)
       </label>
-      <button class="secondary" type="button" id="btnSensorPerm">Enable Motion Sensors (iOS/Android)</button>
+      <button class="secondary" type="button" id="btnSensorPerm">Enable Motion Sensors</button>
       <span id="sensorStatus" class="status" style="margin:0;">Sensors: pending</span>
+      <span id="voiceStatus" class="status" style="margin:0;">Voice: checking</span>
     </div>
   </section>
 
@@ -239,12 +201,25 @@
     <div id="stage" class="stage hidden">
       <div class="phase-banner" id="phaseTitle">Ready</div>
       <div id="phaseInstructions" class="status"></div>
+
+      <div id="gaitScriptCard" class="script-card hidden">
+        <strong>Unified 60 s (1 min) Voice Protocol — Walk, Turn, Sit, Stand:</strong>
+        <ol>
+          <li><strong>Prep (5 s):</strong> Place phone in pocket or waist pouch and stand tall.</li>
+          <li><strong>Walk Out (15 s):</strong> Walk forward at your normal pace.</li>
+          <li><strong>Turn (5 s):</strong> Turn around safely.</li>
+          <li><strong>Walk Back (15 s):</strong> Walk back at your normal pace.</li>
+          <li><strong>Sit Down (5 s):</strong> Sit down in the chair and relax.</li>
+          <li><strong>Stand Up (15 s):</strong> Stand up smoothly and hold still until the chime.</li>
+        </ol>
+      </div>
+
       <div class="countdown" id="countdownDisplay">—</div>
 
       <div id="tapPanel" class="hidden">
         <div class="tap-arena">
-          <button type="button" class="tap-pad" id="padA">PAD A<span style="font-size:0.8rem;font-weight:500;">Tap / Left</span></button>
-          <button type="button" class="tap-pad" id="padB">PAD B<span style="font-size:0.8rem;font-weight:500;">Tap / Right</span></button>
+          <button type="button" class="tap-pad" id="padA">PAD A<span style="display:block;font-size:0.8rem;font-weight:500;">Tap / Left</span></button>
+          <button type="button" class="tap-pad" id="padB">PAD B<span style="display:block;font-size:0.8rem;font-weight:500;">Tap / Right</span></button>
         </div>
         <div class="status" id="tapLiveStats">Keystrokes (ks_30): 0 • Switches: 0</div>
       </div>
@@ -273,21 +248,22 @@
 
 <script>
 (() => {
+  const LAB_CODE = "PMDL";
   const SLOTS = [
     { id: "tap_right", label: "1a. Finger Tapping — Right", meta: "30 s active (ks_30)", kind: "tap", durationSec: 30 },
     { id: "tap_left",  label: "1b. Finger Tapping — Left",  meta: "30 s active (ks_30)", kind: "tap", durationSec: 30 },
     { id: "tremor_right", label: "2a. Rest Tremor — Right Palm", meta: "5 s prep + 20 s capture", kind: "tremor", prepSec: 5, durationSec: 20 },
     { id: "tremor_left",  label: "2b. Rest Tremor — Left Palm",  meta: "5 s prep + 20 s capture", kind: "tremor", prepSec: 5, durationSec: 20 },
-    { id: "gait_unified", label: "3. Gait & Sit-to-Stand (Voice)", meta: "5s prep • 20s walk • 5s turn • 20s back • 5s sit • 10s stand", kind: "gait_voice", totalSec: 65 }
+    { id: "gait_60s_voice", label: "3. Gait, Turn, Sit & Stand (Voice)", meta: "60 s total: 5s prep • 15s walk • 5s turn • 15s back • 5s sit • 15s stand", kind: "gait_voice", totalSec: 60 }
   ];
 
   const GAIT_PHASES = [
-    { name: "prep_5s",      label: "Prep (5 s)",      sec: 5,  cue: "Place the phone securely in your pocket or waist pouch, and stand tall. Starting in five seconds." },
-    { name: "walk_out_20s", label: "Walk Out (20 s)", sec: 20, cue: "Walk forward at your normal pace." },
-    { name: "turn_5s",      label: "Turn (5 s)",      sec: 5,  cue: "Turn around safely." },
-    { name: "walk_back_20s",label: "Walk Back (20 s)",sec: 20, cue: "Walk back at your normal pace." },
-    { name: "sit_5s",       label: "Sit Down (5 s)",  sec: 5,  cue: "Sit down in the chair and relax." },
-    { name: "stand_10s",    label: "Stand Up (10 s)", sec: 10, cue: "Stand up smoothly, then hold still until the chime." }
+    { name: "prep_5s",       label: "Prep (5 s)",      sec: 5,  cue: "Place the phone in your pocket or waist pouch and stand tall. Starting in five seconds." },
+    { name: "walk_out_15s",  label: "Walk Out (15 s)", sec: 15, cue: "Walk forward at your normal pace." },
+    { name: "turn_5s",       label: "Turn (5 s)",      sec: 5,  cue: "Turn around safely." },
+    { name: "walk_back_15s", label: "Walk Back (15 s)",sec: 15, cue: "Walk back at your normal pace." },
+    { name: "sit_5s",        label: "Sit Down (5 s)",  sec: 5,  cue: "Sit down in the chair and relax." },
+    { name: "stand_15s",     label: "Stand Up (15 s)", sec: 15, cue: "Stand up smoothly and hold still until the chime." }
   ];
 
   const state = {
@@ -305,30 +281,20 @@
   };
 
   const $ = (id) => document.getElementById(id);
-
-  // Prefill Study ID from URL query (?id=SRHU-PD-001)
   const urlId = new URLSearchParams(location.search).get("id");
   if (urlId) $("studyId").value = urlId.trim();
 
+  const voiceAvailable = "speechSynthesis" in window;
+  $("voiceStatus").textContent = voiceAvailable ? "Voice: ready" : "Voice: visual/chime fallback";
+
   function sanitizeId(v) {
-    return (v || "ANON").trim().replace(/[^A-Za-z0-9_-]/g, "_") || "ANON";
+    return (v || `${LAB_CODE}-ANON`).trim().replace(/[^A-Za-z0-9_-]/g, "_") || `${LAB_CODE}-ANON`;
   }
 
   function makeStamp() {
     const d = new Date();
-    const pad = (n) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
-  }
-
-  function speakCue(text) {
-    if (!$("gaitVoiceToggle").checked) return;
-    if (!("speechSynthesis" in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.rate = 0.98;
-      window.speechSynthesis.speak(u);
-    } catch (_) {}
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
   }
 
   function playChime(freq = 660, durationMs = 160) {
@@ -348,15 +314,27 @@
     } catch (_) {}
   }
 
+  function speakCue(text) {
+    if (!$("gaitVoiceToggle").checked || !voiceAvailable) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 0.98;
+      u.onstart = () => { $("voiceStatus").textContent = "Voice: speaking"; };
+      u.onend = () => { $("voiceStatus").textContent = "Voice: ready"; };
+      u.onerror = () => { $("voiceStatus").textContent = "Voice: fallback active"; };
+      setTimeout(() => window.speechSynthesis.speak(u), 30);
+    } catch (_) {}
+  }
+
   function clearAllTimers() {
-    state.timers.forEach((id) => clearInterval(id));
-    state.timers.forEach((id) => clearTimeout(id));
+    state.timers.forEach((id) => { clearInterval(id); clearTimeout(id); });
     state.timers = [];
     if (state.motionListener) {
       window.removeEventListener("devicemotion", state.motionListener);
       state.motionListener = null;
     }
-    if ("speechSynthesis" in window) {
+    if (voiceAvailable) {
       try { window.speechSynthesis.cancel(); } catch (_) {}
     }
   }
@@ -385,13 +363,12 @@
     $("runStatus").textContent = "";
     $("tapPanel").classList.toggle("hidden", slot.kind !== "tap");
     $("imuPanel").classList.toggle("hidden", slot.kind === "tap");
-    if (slot.kind === "tap") {
-      $("phaseInstructions").textContent = "Alternate between PAD A and PAD B as steadily as possible for 30 seconds (ks_30).";
-    } else if (slot.kind === "tremor") {
-      $("phaseInstructions").textContent = "Rest forearm on a table with palm relaxed. 5-second countdown before 20-second recording.";
-    } else {
-      $("phaseInstructions").textContent = "Guided 65 s voice protocol: 5 s prep → 20 s walk → 5 s turn → 20 s back → 5 s sit → 10 s stand.";
-    }
+    $("gaitScriptCard").classList.toggle("hidden", slot.kind !== "gait_voice");
+    $("phaseInstructions").textContent = slot.kind === "tap"
+      ? "Alternate between PAD A and PAD B for 30 seconds (ks_30)."
+      : slot.kind === "tremor"
+        ? "Rest forearm on a table with palm relaxed. 5 s countdown before 20 s capture."
+        : "Follow the 60 s (1 min) voice-guided walk, turn, sit, and stand sequence.";
   }
 
   async function requestMotionPermission() {
@@ -399,9 +376,7 @@
       try {
         const res = await DeviceMotionEvent.requestPermission();
         state.sensorGranted = res === "granted";
-      } catch (_) {
-        state.sensorGranted = false;
-      }
+      } catch (_) { state.sensorGranted = false; }
     } else {
       state.sensorGranted = "DeviceMotionEvent" in window;
     }
@@ -410,37 +385,12 @@
 
   $("btnSensorPerm").onclick = requestMotionPermission;
 
-  function attachMotionRecorder(phaseGetter) {
-    state.imuSamples = [];
-    const handler = (ev) => {
-      if (!state.running) return;
-      const tMs = Math.round(performance.now() - state.runStartPerf);
-      const a = ev.accelerationIncludingGravity || ev.acceleration || {};
-      const r = ev.rotationRate || {};
-      state.imuSamples.push({
-        t_ms: tMs,
-        phase: phaseGetter(),
-        ax: a.x ?? "",
-        ay: a.y ?? "",
-        az: a.z ?? "",
-        gx: r.alpha ?? "",
-        gy: r.beta ?? "",
-        gz: r.gamma ?? ""
-      });
-      const mag = computeDetrendedRms(state.imuSamples);
-      $("imuLiveStats").textContent = `Samples: ${state.imuSamples.length} • Detrended RMS: ${mag.toFixed(3)} m/s²`;
-    };
-    state.motionListener = handler;
-    window.addEventListener("devicemotion", handler);
-  }
-
   function computeDetrendedRms(samples) {
     const valid = samples.filter((s) => typeof s.ax === "number" && typeof s.ay === "number" && typeof s.az === "number");
     if (valid.length < 4) return 0;
     const mags = valid.map((s) => Math.hypot(s.ax, s.ay, s.az));
-    const mean = mags.reduce((acc, v) => acc + v, 0) / mags.length;
-    const sq = mags.reduce((acc, v) => acc + (v - mean) ** 2, 0) / mags.length;
-    return Math.sqrt(sq);
+    const mean = mags.reduce((a, b) => a + b, 0) / mags.length;
+    return Math.sqrt(mags.reduce((a, v) => a + (v - mean) ** 2, 0) / mags.length);
   }
 
   function computeTapMetrics(events) {
@@ -452,45 +402,47 @@
       intervals.push(events[i].t_ms - events[i - 1].t_ms);
     }
     const atMeanMs = intervals.length ? intervals.reduce((a, b) => a + b, 0) / intervals.length : 0;
-    const isVarMs2 = intervals.length > 1
-      ? intervals.reduce((a, v) => a + (v - atMeanMs) ** 2, 0) / intervals.length
-      : 0;
+    const isVarMs2 = intervals.length > 1 ? intervals.reduce((a, v) => a + (v - atMeanMs) ** 2, 0) / intervals.length : 0;
     return { ks_30: ks30, switches, at_mean_ms: Number(atMeanMs.toFixed(2)), is_var_ms2: Number(isVarMs2.toFixed(2)) };
   }
 
-  function registerTap(pad) {
-    if (!state.running || state.selectedSlot?.kind !== "tap") return;
-    const tMs = Math.round(performance.now() - state.runStartPerf);
-    state.tapEvents.push({ t_ms: tMs, pad });
-    const m = computeTapMetrics(state.tapEvents);
-    $("tapLiveStats").textContent = `Keystrokes (ks_30): ${m.ks_30} • Switches: ${m.switches}`;
+  function attachMotionRecorder(phaseGetter) {
+    state.imuSamples = [];
+    const handler = (ev) => {
+      if (!state.running) return;
+      const tMs = Math.round(performance.now() - state.runStartPerf);
+      const a = ev.accelerationIncludingGravity || ev.acceleration || {};
+      const r = ev.rotationRate || {};
+      state.imuSamples.push({ t_ms: tMs, phase: phaseGetter(), ax: a.x ?? "", ay: a.y ?? "", az: a.z ?? "", gx: r.alpha ?? "", gy: r.beta ?? "", gz: r.gamma ?? "" });
+      $("imuLiveStats").textContent = `Samples: ${state.imuSamples.length} • Detrended RMS: ${computeDetrendedRms(state.imuSamples).toFixed(3)} m/s²`;
+    };
+    state.motionListener = handler;
+    window.addEventListener("devicemotion", handler);
   }
 
   ["padA", "padB"].forEach((id) => {
     const el = $(id);
-    const padName = id === "padA" ? "A" : "B";
+    const pad = id === "padA" ? "A" : "B";
     el.addEventListener("pointerdown", (e) => {
       e.preventDefault();
+      if (!state.running || state.selectedSlot?.kind !== "tap") return;
       el.classList.add("pressed");
-      registerTap(padName);
+      state.tapEvents.push({ t_ms: Math.round(performance.now() - state.runStartPerf), pad });
+      const m = computeTapMetrics(state.tapEvents);
+      $("tapLiveStats").textContent = `Keystrokes (ks_30): ${m.ks_30} • Switches: ${m.switches}`;
     });
-    const release = () => el.classList.remove("pressed");
-    el.addEventListener("pointerup", release);
-    el.addEventListener("pointercancel", release);
-    el.addEventListener("pointerleave", release);
+    const rel = () => el.classList.remove("pressed");
+    el.addEventListener("pointerup", rel);
+    el.addEventListener("pointercancel", rel);
+    el.addEventListener("pointerleave", rel);
   });
 
-  function validateBeforeStart() {
-    if (!$("consentResearch").checked || !$("consentIso").checked) {
-      $("runStatus").textContent = "Please check both research-only and local-storage consent boxes first.";
-      return false;
-    }
-    if (!state.selectedSlot) return false;
-    return true;
-  }
-
   function startRun() {
-    if (!validateBeforeStart()) return;
+    if (!$("consentResearch").checked || !$("consentIso").checked) {
+      $("runStatus").textContent = "Please check both consent boxes first.";
+      return;
+    }
+    if (!state.selectedSlot) return;
     clearAllTimers();
     state.running = true;
     state.tapEvents = [];
@@ -498,7 +450,6 @@
     state.runStartPerf = performance.now();
     $("btnStartRun").disabled = true;
     $("btnStopRun").classList.remove("hidden");
-    $("runStatus").textContent = "Recording in progress...";
 
     const slot = state.selectedSlot;
 
@@ -506,46 +457,36 @@
       state.currentPhase = "tap_30s";
       let rem = slot.durationSec;
       $("countdownDisplay").textContent = `${rem}s`;
-      $("tapLiveStats").textContent = "Keystrokes (ks_30): 0 • Switches: 0";
       const iv = setInterval(() => {
         rem--;
         $("countdownDisplay").textContent = `${Math.max(0, rem)}s`;
-        if (rem <= 0) {
-          clearInterval(iv);
-          finishRun();
-        }
+        if (rem <= 0) { clearInterval(iv); finishRun(); }
       }, 1000);
       state.timers.push(iv);
       return;
     }
 
-    if (!state.sensorGranted) {
-      requestMotionPermission();
-    }
+    if (!state.sensorGranted) requestMotionPermission();
+    attachMotionRecorder(() => state.currentPhase);
 
     if (slot.kind === "tremor") {
       let rem = slot.prepSec;
       state.currentPhase = "prep_5s";
       $("phaseTitle").textContent = `${slot.label} — Prep (5 s)`;
       $("countdownDisplay").textContent = `${rem}s`;
-      attachMotionRecorder(() => state.currentPhase);
-
       const prepIv = setInterval(() => {
         rem--;
         $("countdownDisplay").textContent = `${Math.max(0, rem)}s`;
         if (rem <= 0) {
           clearInterval(prepIv);
           state.currentPhase = "capture_20s";
-          let recRem = slot.durationSec;
+          let rec = slot.durationSec;
           $("phaseTitle").textContent = `${slot.label} — Recording (20 s)`;
-          $("countdownDisplay").textContent = `${recRem}s`;
+          $("countdownDisplay").textContent = `${rec}s`;
           const recIv = setInterval(() => {
-            recRem--;
-            $("countdownDisplay").textContent = `${Math.max(0, recRem)}s`;
-            if (recRem <= 0) {
-              clearInterval(recIv);
-              finishRun();
-            }
+            rec--;
+            $("countdownDisplay").textContent = `${Math.max(0, rec)}s`;
+            if (rec <= 0) { clearInterval(recIv); finishRun(); }
           }, 1000);
           state.timers.push(recIv);
         }
@@ -554,10 +495,7 @@
       return;
     }
 
-    // Unified Gait & Sit-to-Stand with Voice-Over ONLY
-    attachMotionRecorder(() => state.currentPhase);
     let idx = 0;
-
     const runPhase = () => {
       if (!state.running) return;
       if (idx >= GAIT_PHASES.length) {
@@ -577,20 +515,14 @@
       const iv = setInterval(() => {
         rem--;
         $("countdownDisplay").textContent = `${Math.max(0, rem)}s`;
-        if (rem <= 0) {
-          clearInterval(iv);
-          idx++;
-          runPhase();
-        }
+        if (rem <= 0) { clearInterval(iv); idx++; runPhase(); }
       }, 1000);
       state.timers.push(iv);
     };
-
     runPhase();
   }
 
   function stopRun() {
-    if (!state.running) return;
     clearAllTimers();
     state.running = false;
     $("btnStartRun").disabled = false;
@@ -609,11 +541,8 @@
     const blob = new Blob([text], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
     URL.revokeObjectURL(url);
   }
 
@@ -633,60 +562,40 @@
     const activeImu = slot.kind === "gait_voice"
       ? state.imuSamples.filter((s) => s.phase !== "prep_5s")
       : state.imuSamples.filter((s) => s.phase === "capture_20s");
-    const rmsActive = slot.kind === "tap" ? "" : Number(computeDetrendedRms(activeImu).toFixed(4));
 
     const summaryRow = {
-      study_id: studyId,
-      slot_id: slot.id,
-      med_state: medState,
-      run_stamp: stamp,
-      age_years: $("ageYears").value,
-      sex: $("sex").value,
-      weight_kg: $("weightKg").value,
-      hy_stage: $("hyStage").value,
-      moca_score: $("mocaScore").value,
+      lab_code: LAB_CODE, study_id: studyId, slot_id: slot.id, med_state: medState, run_stamp: stamp,
+      age_years: $("ageYears").value, sex: $("sex").value, weight_kg: $("weightKg").value,
+      hy_stage: $("hyStage").value, moca_score: $("mocaScore").value,
       voice_enabled: slot.kind === "gait_voice" ? String($("gaitVoiceToggle").checked) : "false",
-      ks_30: tapMetrics.ks_30,
-      switches: tapMetrics.switches,
-      at_mean_ms: tapMetrics.at_mean_ms,
-      is_var_ms2: tapMetrics.is_var_ms2,
+      ks_30: tapMetrics.ks_30, switches: tapMetrics.switches, at_mean_ms: tapMetrics.at_mean_ms, is_var_ms2: tapMetrics.is_var_ms2,
       imu_samples_total: slot.kind === "tap" ? "" : state.imuSamples.length,
-      detrended_rms_ms2: rmsActive
+      detrended_rms_ms2: slot.kind === "tap" ? "" : Number(computeDetrendedRms(activeImu).toFixed(4))
     };
 
     const rawRows = slot.kind === "tap"
-      ? state.tapEvents.map((e, i) => ({ study_id: studyId, slot_id: slot.id, med_state: medState, run_stamp: stamp, idx: i, t_ms: e.t_ms, pad: e.pad }))
-      : state.imuSamples.map((s, i) => ({ study_id: studyId, slot_id: slot.id, med_state: medState, run_stamp: stamp, idx: i, ...s }));
+      ? state.tapEvents.map((e, i) => ({ lab_code: LAB_CODE, study_id: studyId, slot_id: slot.id, med_state: medState, run_stamp: stamp, idx: i, ...e }))
+      : state.imuSamples.map((s, i) => ({ lab_code: LAB_CODE, study_id: studyId, slot_id: slot.id, med_state: medState, run_stamp: stamp, idx: i, ...s }));
 
-    const summaryCsv = toCsv([summaryRow]);
-    const rawCsv = toCsv(rawRows);
-    const pair = {
+    state.latestPair = {
       summaryName: `${baseName}_summary.csv`,
-      summaryCsv,
+      summaryCsv: toCsv([summaryRow]),
       rawName: `${baseName}_raw.csv`,
-      rawCsv
+      rawCsv: toCsv(rawRows)
     };
-
-    state.latestPair = pair;
     state.completedRuns.push(summaryRow);
     $("btnExportLatest").disabled = false;
-    $("runStatus").textContent = `Completed. Ready to save: ${pair.summaryName} & ${pair.rawName}`;
-
+    $("runStatus").textContent = `Completed. Ready: ${state.latestPair.summaryName} & ${state.latestPair.rawName}`;
     renderSlots();
     renderLog();
   }
 
   function renderLog() {
     const box = $("runLog");
-    if (!state.completedRuns.length) {
-      box.innerHTML = `<span class="status">No runs completed yet.</span>`;
-      return;
-    }
+    if (!state.completedRuns.length) { box.innerHTML = `<span class="status">No runs completed yet.</span>`; return; }
     box.innerHTML = state.completedRuns.slice().reverse().map((r) => {
-      const metric = r.ks_30 !== ""
-        ? `ks_30=${r.ks_30}, at_mean_ms=${r.at_mean_ms}`
-        : `RMS=${r.detrended_rms_ms2} m/s² (${r.imu_samples_total} pts)`;
-      return `<div class="log-item"><span><strong>${r.slot_id}</strong> [${r.med_state}] • ${r.run_stamp}</span><span>${metric}</span></div>`;
+      const m = r.ks_30 !== "" ? `ks_30=${r.ks_30}, at_mean_ms=${r.at_mean_ms}` : `RMS=${r.detrended_rms_ms2} m/s² (${r.imu_samples_total} pts)`;
+      return `<div class="log-item"><span><strong>${r.slot_id}</strong> [${r.med_state}] • ${r.run_stamp}</span><span>${m}</span></div>`;
     }).join("");
   }
 
@@ -699,8 +608,7 @@
   };
   $("btnExportSession").onclick = () => {
     if (!state.completedRuns.length) return;
-    const studyId = sanitizeId($("studyId").value);
-    downloadText(`${studyId}_session_summary_${makeStamp()}.csv`, toCsv(state.completedRuns));
+    downloadText(`${sanitizeId($("studyId").value)}_session_summary_${makeStamp()}.csv`, toCsv(state.completedRuns));
   };
 
   renderSlots();
