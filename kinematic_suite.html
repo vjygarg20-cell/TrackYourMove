@@ -2,782 +2,710 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>TrackYourMove — PD Home Kinematic Suite</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TrackYourMove — Kinematic Suite (SRHU / HIMS)</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --good: #22c55e;
-      --warn: #f59e0b;
-      --prep: #a78bfa;
-      --btn-a: #2563eb;
-      --btn-b: #059669;
+      --bg: #f4f7fa;
+      --card: #ffffff;
+      --ink: #0f2537;
+      --muted: #526575;
+      --accent: #0b6e75;
+      --accent-dark: #074c52;
+      --warn: #b45309;
+      --danger: #b91c1c;
+      --ok: #15803d;
+      --border: #d6e0e8;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
-      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg); color: var(--text); min-height: 100vh;
-      display: flex; flex-direction: column; align-items: center; padding: 16px;
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
     }
-    .container { width: 100%; max-width: 540px; }
+    .wrap { max-width: 820px; margin: 0 auto; padding: 16px; }
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+    }
+    header h1 { margin: 0 0 4px; font-size: 1.25rem; }
+    header p { margin: 0; color: var(--muted); font-size: 0.9rem; }
     .card {
-      background: var(--card); border-radius: 16px; padding: 20px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.35); margin-bottom: 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
     }
-    h1 { font-size: 1.35rem; margin: 0 0 6px; color: var(--accent); }
-    h2 { font-size: 1.15rem; margin: 0 0 10px; }
-    p { margin: 6px 0 12px; color: var(--muted); font-size: 0.95rem; line-height: 1.45; }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 4px; }
-    input, select, button {
-      width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #334155;
-      font-size: 1rem; background: #0f172a; color: var(--text);
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      background: #fff;
+      color: var(--ink);
     }
-    button {
-      background: var(--accent); color: #0f172a; font-weight: 700;
-      border: none; cursor: pointer; margin-top: 10px; transition: opacity 0.15s;
+    .consent-box {
+      background: #eef6f7;
+      border: 1px solid #b6d8dc;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.88rem;
+      margin-top: 10px;
     }
-    button:active { opacity: 0.85; }
-    button.secondary { background: #334155; color: var(--text); }
-    button.success { background: var(--good); color: #052e16; }
-    button.menu-btn {
-      text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      background: #0f172a; color: var(--text); border: 1px solid #334155; padding: 13px 15px;
+    .consent-box label { display: flex; gap: 8px; align-items: flex-start; color: var(--ink); font-weight: 500; margin: 6px 0; }
+    .consent-box input[type="checkbox"] { width: auto; margin-top: 3px; }
+    .slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .slot-btn {
+      text-align: left;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.05s;
     }
-    .hidden { display: none; }
-    .timer {
-      font-size: 2.5rem; font-weight: 800; text-align: center;
-      margin: 10px 0; color: var(--warn); font-variant-numeric: tabular-nums;
+    .slot-btn:hover { border-color: var(--accent); }
+    .slot-btn.active { border-color: var(--accent); background: #eff9fa; }
+    .slot-btn strong { display: block; font-size: 0.98rem; }
+    .slot-btn span { font-size: 0.8rem; color: var(--muted); }
+    .badge {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #e2ecf2;
+      color: var(--ink);
     }
-    .timer.prep { color: var(--prep); }
-    .phase-note {
-      text-align: center; font-size: 0.9rem; color: var(--muted); min-height: 1.3em; margin-bottom: 6px;
+    .badge.done { background: #dcfce7; color: var(--ok); font-weight: 600; }
+    .stage {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      background: #fafcfd;
+      margin-top: 10px;
     }
-    .tap-grid {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px;
+    .phase-banner {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--accent-dark);
+      margin-bottom: 6px;
+    }
+    .countdown {
+      font-size: 2.2rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      margin: 6px 0;
+    }
+    .tap-arena {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin: 14px 0;
+      user-select: none;
+      touch-action: manipulation;
     }
     .tap-pad {
-      height: 170px; border-radius: 16px; font-size: 1.6rem; font-weight: 800;
-      color: #fff; border: none; touch-action: manipulation; user-select: none;
+      height: 170px;
+      border: 2px solid var(--accent);
+      border-radius: 16px;
+      background: #e6f4f5;
+      color: var(--accent-dark);
+      font-size: 1.35rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
     }
-    #padA { background: var(--btn-a); }
-    #padB { background: var(--btn-b); }
-    .stats {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px;
+    .tap-pad:active, .tap-pad.pressed { background: var(--accent); color: #fff; transform: scale(0.98); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
     }
-    .stat-box {
-      background: #0f172a; padding: 12px; border-radius: 10px; text-align: center;
+    button.secondary {
+      background: #e8eef3;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
     }
-    .stat-val { font-size: 1.15rem; font-weight: 700; color: var(--accent); word-break: break-word; }
-    .stat-lbl { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
-    .badge {
-      display: inline-block; padding: 4px 10px; border-radius: 999px;
-      background: #0f172a; color: var(--good); font-size: 0.82rem; font-weight: 600;
+    button.danger {
+      background: var(--danger);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
     }
-    .status-pill {
-      font-size: 0.76rem; padding: 3px 9px; border-radius: 999px;
-      background: #334155; color: var(--muted); font-weight: 600; white-space: nowrap;
-    }
-    .status-pill.done { background: #14532d; color: #86efac; }
-    .summary-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
-    .summary-item {
-      background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 12px;
-    }
-    .summary-item-head {
-      display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;
-      font-weight: 700; font-size: 0.95rem;
-    }
-    .summary-grid {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; font-size: 0.82rem; color: var(--muted);
-    }
-    .summary-grid strong { color: var(--text); }
-    .consent-box {
-      background: #0f172a; border: 1px solid #334155; border-radius: 10px;
-      padding: 12px; margin-top: 14px;
-    }
+    .status { font-size: 0.88rem; color: var(--muted); margin-top: 8px; }
+    .log-list { font-size: 0.84rem; max-height: 220px; overflow: auto; border-top: 1px solid var(--border); margin-top: 10px; padding-top: 8px; }
+    .log-item { padding: 6px 0; border-bottom: 1px dashed #e2e8f0; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .hidden { display: none; }
+    .pill-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 8px; font-size: 0.88rem; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <!-- STEP 0: CONSENT & REGISTRATION -->
-    <div id="screen-setup" class="card">
-      <h1>TrackYourMove</h1>
-      <p>Before starting, review the research consent note and enter optional basic details. Do <strong>not</strong> enter your name, phone number, or address.</p>
+<div class="wrap">
+  <header>
+    <h1>TrackYourMove — Kinematic Suite</h1>
+    <p>100% client-side execution • Zero cloud upload • Local CSV export linked only by coded Study ID</p>
+  </header>
 
-      <label for="studyId">Study ID (auto-filled)</label>
-      <input id="studyId" type="text" placeholder="e.g. SRHU-PD-001" />
+  <section class="card">
+    <div class="grid2">
+      <div>
+        <label for="studyId">Coded Study ID</label>
+        <input id="studyId" type="text" placeholder="SRHU-PD-001" autocomplete="off" />
+      </div>
+      <div>
+        <label for="medState">Medication State</label>
+        <select id="medState">
+          <option value="UNSPECIFIED">Unspecified</option>
+          <option value="ON">ON</option>
+          <option value="OFF">OFF</option>
+        </select>
+      </div>
+      <div>
+        <label for="ageYears">Age (years)</label>
+        <input id="ageYears" type="number" min="18" max="110" placeholder="62" />
+      </div>
+      <div>
+        <label for="sex">Sex</label>
+        <select id="sex">
+          <option value="">—</option>
+          <option value="F">Female</option>
+          <option value="M">Male</option>
+          <option value="O">Other</option>
+        </select>
+      </div>
+      <div>
+        <label for="weightKg">Weight (kg)</label>
+        <input id="weightKg" type="number" min="25" max="200" step="0.1" placeholder="68" />
+      </div>
+      <div>
+        <label for="hyStage">H&amp;Y Stage (CRF)</label>
+        <input id="hyStage" type="text" placeholder="e.g., 2.0" />
+      </div>
+      <div>
+        <label for="mocaScore">MoCA (CRF)</label>
+        <input id="mocaScore" type="number" min="0" max="30" placeholder="26" />
+      </div>
+    </div>
 
-      <label for="ageYears">Age (years, optional)</label>
-      <input id="ageYears" type="number" min="18" max="110" placeholder="NA" />
+    <div class="consent-box">
+      <strong>Research-Only Consent (No names/contacts collected here)</strong>
+      <label><input type="checkbox" id="consentResearch" /> I confirm research-only participation linked solely by the coded Study ID.</label>
+      <label><input type="checkbox" id="consentIso" /> I understand all CSV recordings remain local on this device and are not uploaded to GitHub.</label>
+    </div>
 
-      <label for="sexAtBirth">Sex / Gender (optional)</label>
-      <select id="sexAtBirth">
-        <option value="NA">Prefer not to say / NA</option>
-        <option value="Female">Female</option>
-        <option value="Male">Male</option>
-        <option value="Other">Other</option>
-      </select>
+    <div class="pill-row">
+      <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;">
+        <input type="checkbox" id="gaitVoiceToggle" checked />
+        Voice-over cues (Gait &amp; Sit-to-Stand test only)
+      </label>
+      <button class="secondary" type="button" id="btnSensorPerm">Enable Motion Sensors (iOS/Android)</button>
+      <span id="sensorStatus" class="status" style="margin:0;">Sensors: pending</span>
+    </div>
+  </section>
 
-      <label for="weightKg">Weight (kg, optional)</label>
-      <input id="weightKg" type="number" min="30" max="250" step="0.1" placeholder="NA" />
+  <section class="card">
+    <h2 style="margin:0 0 10px;font-size:1.05rem;">Select Assessment Slot</h2>
+    <div class="slots" id="slotGrid"></div>
 
-      <label for="medState">Medication State</label>
-      <select id="medState">
-        <option value="NA">Not Applicable / Control</option>
-        <option value="ON">ON Medication</option>
-        <option value="OFF">OFF Medication</option>
-      </select>
+    <div id="stage" class="stage hidden">
+      <div class="phase-banner" id="phaseTitle">Ready</div>
+      <div id="phaseInstructions" class="status"></div>
+      <div class="countdown" id="countdownDisplay">—</div>
 
-      <label for="hyStage">Clinician H&amp;Y Stage (optional)</label>
-      <select id="hyStage">
-        <option value="NA">Not Assessed (NA)</option>
-        <option value="1">Stage 1</option>
-        <option value="1.5">Stage 1.5</option>
-        <option value="2">Stage 2</option>
-        <option value="2.5">Stage 2.5</option>
-        <option value="3">Stage 3</option>
-        <option value="4">Stage 4</option>
-        <option value="5">Stage 5</option>
-      </select>
-
-      <label for="mocaScore">MoCA Score 0–30 (optional)</label>
-      <input id="mocaScore" type="number" min="0" max="30" placeholder="NA" />
-
-      <div class="consent-box">
-        <div style="font-size:0.86rem; color:#f8fafc; font-weight:700; margin-bottom:4px;">Research Consent</div>
-        <div style="font-size:0.82rem; color:#94a3b8; line-height:1.45; margin-bottom:8px;">
-          This tool is for <strong>research purposes only</strong> and is not a medical diagnosis. Your test results stay on your device as downloadable CSV files linked only to your coded Study ID. Participation is voluntary.
+      <div id="tapPanel" class="hidden">
+        <div class="tap-arena">
+          <button type="button" class="tap-pad" id="padA">PAD A<span style="font-size:0.8rem;font-weight:500;">Tap / Left</span></button>
+          <button type="button" class="tap-pad" id="padB">PAD B<span style="font-size:0.8rem;font-weight:500;">Tap / Right</span></button>
         </div>
-        <label style="display:flex; align-items:flex-start; gap:10px; margin:0; cursor:pointer; color:#f8fafc; font-size:0.86rem;">
-          <input id="consentCheck" type="checkbox" style="width:auto; margin-top:3px; accent-color:#22c55e;" />
-          <span>I agree to participate and permit the use of my coded data for research purposes only.</span>
-        </label>
+        <div class="status" id="tapLiveStats">Keystrokes (ks_30): 0 • Switches: 0</div>
       </div>
 
-      <button id="btnContinueMenu" class="success" disabled style="opacity:0.5;">Continue to Test Menu</button>
-    </div>
-
-    <!-- TEST SELECTION MENU -->
-    <div id="screen-menu" class="card hidden">
-      <span class="badge" id="badgeMenuId">ID</span>
-      <h2 style="margin-top:8px;">Test Selection Menu</h2>
-      <p>Complete each slot in order or pick any test. IMU tests include a <strong>5-second countdown</strong> so you can position the phone before recording starts.</p>
-
-      <button class="menu-btn" data-slot="tap_right">
-        <span><strong>1a. Tap Test — Right Hand</strong> (30 s)</span>
-        <span class="status-pill" id="status-tap_right">Pending</span>
-      </button>
-
-      <button class="menu-btn" data-slot="tap_left">
-        <span><strong>1b. Tap Test — Left Hand</strong> (30 s)</span>
-        <span class="status-pill" id="status-tap_left">Pending</span>
-      </button>
-
-      <button class="menu-btn" data-slot="tremor_right">
-        <span><strong>2a. Tremor Test — Right Palm</strong> (5 s prep + 20 s)</span>
-        <span class="status-pill" id="status-tremor_right">Pending</span>
-      </button>
-
-      <button class="menu-btn" data-slot="tremor_left">
-        <span><strong>2b. Tremor Test — Left Palm</strong> (5 s prep + 20 s)</span>
-        <span class="status-pill" id="status-tremor_left">Pending</span>
-      </button>
-
-      <button class="menu-btn" data-slot="gait">
-        <span><strong>3. Gait Test — Walk</strong> (5 s prep + 20 s)</span>
-        <span class="status-pill" id="status-gait">Pending</span>
-      </button>
-
-      <button id="btnOpenAllSummary" class="success" style="margin-top:16px;">View All Results &amp; Export All CSVs</button>
-      <button id="btnBackSetup" class="secondary">Change Registration / Metadata / ID</button>
-    </div>
-
-    <!-- 1. FINGER TAPPING -->
-    <div id="screen-tap" class="card hidden">
-      <span class="badge" id="badgeTapId">ID</span>
-      <h2 id="tapTitle" style="margin-top:8px;">Tap Test (30 s)</h2>
-      <p>Tap <strong>A</strong> and <strong>B</strong> alternately as fast and accurately as possible.</p>
-      <div class="phase-note" id="tapPhase">Ready</div>
-      <div class="timer" id="tapTimer">30.0 s</div>
-      <div style="text-align:center;color:var(--muted);font-size:0.95rem;">
-        Taps: <strong id="tapCount" style="color:var(--text);">0</strong>
-      </div>
-      <div class="tap-grid">
-        <button id="padA" class="tap-pad">A</button>
-        <button id="padB" class="tap-pad">B</button>
-      </div>
-      <button id="btnBeginTap" class="success" style="margin-top:16px;">Start 30s Tap Timer</button>
-      <button id="btnCancelTap" class="secondary">Back to Menu</button>
-    </div>
-
-    <!-- 2. REST TREMOR IMU -->
-    <div id="screen-tremor" class="card hidden">
-      <span class="badge" id="badgeTremorId">ID</span>
-      <h2 id="tremorTitle" style="margin-top:8px;">Tremor Test — Rest (20 s)</h2>
-      <p id="tremorDesc">Rest your forearm on a table with your palm relaxed and the phone flat in your palm.</p>
-      <div class="phase-note" id="tremorPhase">5 s countdown after pressing Start</div>
-      <div class="timer" id="tremorTimer">20.0 s</div>
-      <div style="text-align:center;color:var(--muted);font-size:0.9rem;">
-        Samples captured: <strong id="imuCount" style="color:var(--text);">0</strong>
-      </div>
-      <button id="btnBeginTremor" class="success">Allow Sensor &amp; Start (5s Prep + 20s)</button>
-      <button id="btnCancelTremor" class="secondary">Back to Menu</button>
-    </div>
-
-    <!-- 3. GAIT IMU -->
-    <div id="screen-gait" class="card hidden">
-      <span class="badge" id="badgeGaitId">ID</span>
-      <h2 style="margin-top:8px;">Test 3: Gait Walk (20 s)</h2>
-      <p>Press Start, then place the phone in a <strong>front pocket or waist pouch</strong> during the 5-second countdown before walking.</p>
-      <div class="phase-note" id="gaitPhase">5 s countdown after pressing Start</div>
-      <div class="timer" id="gaitTimer">20.0 s</div>
-      <div style="text-align:center;color:var(--muted);font-size:0.9rem;">
-        Samples captured: <strong id="gaitCount" style="color:var(--text);">0</strong>
-      </div>
-      <button id="btnBeginGait" class="success">Allow Sensor &amp; Start (5s Prep + 20s)</button>
-      <button id="btnCancelGait" class="secondary">Back to Menu</button>
-    </div>
-
-    <!-- PER-TEST COMPLETE -->
-    <div id="screen-done" class="card hidden">
-      <span class="badge" id="badgeDoneTest">TEST</span>
-      <h2 id="doneTitle" style="margin-top:8px;">Test Complete!</h2>
-      <p>Download this test's CSVs now, return to the menu for the next test, or open the full session summary.</p>
-
-      <div class="stats">
-        <div class="stat-box">
-          <div class="stat-val" id="resMetric1">0</div>
-          <div class="stat-lbl" id="lblMetric1">Metric 1</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-val" id="resMetric2">0</div>
-          <div class="stat-lbl" id="lblMetric2">Metric 2</div>
-        </div>
-        <div class="stat-box" style="grid-column: span 2;">
-          <div class="stat-val" id="resTier">Pending</div>
-          <div class="stat-lbl">Exploratory Kinematic Tier (Research Only)</div>
-        </div>
+      <div id="imuPanel" class="hidden">
+        <div class="status" id="imuLiveStats">Samples: 0 • Detrended RMS: 0.000 m/s²</div>
       </div>
 
-      <button id="btnDlSlotSummary" class="success">1. Download This Test Summary CSV</button>
-      <button id="btnDlSlotRaw">2. Download This Test Raw CSV</button>
-      <button id="btnReturnMenu" class="secondary">Back to Test Menu</button>
-      <button id="btnDoneToAll" class="secondary">View All Results &amp; Export All CSVs</button>
+      <div class="btn-row">
+        <button type="button" class="primary" id="btnStartRun">Start Test</button>
+        <button type="button" class="danger hidden" id="btnStopRun">Stop / Abort</button>
+        <button type="button" class="secondary" id="btnExportLatest" disabled>Download Latest CSV Pair</button>
+      </div>
+      <div class="status" id="runStatus"></div>
     </div>
 
-    <!-- ALL RESULTS & COMBINED EXPORT -->
-    <div id="screen-all" class="card hidden">
-      <span class="badge" id="badgeAllId">ID</span>
-      <h2 style="margin-top:8px;">All Tests Summary (Mobile View)</h2>
-      <p>Review all completed slots below and export combined CSV files for WhatsApp (<strong>Attach &rarr; Document</strong>).</p>
-
-      <div id="allSummaryList" class="summary-list"></div>
-
-      <button id="btnDlAllSummary" class="success">Download Combined Summary CSV (All Tests)</button>
-      <button id="btnDlAllRaw">Download Combined Raw Events CSV (All Tests)</button>
-      <button id="btnAllToMenu" class="secondary">Back to Test Menu</button>
+    <div class="log-list">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <strong>Completed Runs This Session</strong>
+        <button type="button" class="secondary" id="btnExportSession">Export Session Summary CSV</button>
+      </div>
+      <div id="runLog"><span class="status">No runs completed yet.</span></div>
     </div>
-  </div>
+  </section>
+</div>
 
-  <script>
-    const SLOTS = {
-      tap_right:    { label: "1a. Tap Test — Right Hand",    modality: "tap",    hand: "Right", prepSec: 0, durationMs: 30000 },
-      tap_left:     { label: "1b. Tap Test — Left Hand",     modality: "tap",    hand: "Left",  prepSec: 0, durationMs: 30000 },
-      tremor_right: { label: "2a. Tremor Test — Right Palm", modality: "tremor", hand: "Right", prepSec: 5, durationMs: 20000 },
-      tremor_left:  { label: "2b. Tremor Test — Left Palm",  modality: "tremor", hand: "Left",  prepSec: 5, durationMs: 20000 },
-      gait:         { label: "3. Gait Test — Walk",          modality: "gait",   hand: "NA",    prepSec: 5, durationMs: 20000 }
-    };
+<script>
+(() => {
+  const SLOTS = [
+    { id: "tap_right", label: "1a. Finger Tapping — Right", meta: "30 s active (ks_30)", kind: "tap", durationSec: 30 },
+    { id: "tap_left",  label: "1b. Finger Tapping — Left",  meta: "30 s active (ks_30)", kind: "tap", durationSec: 30 },
+    { id: "tremor_right", label: "2a. Rest Tremor — Right Palm", meta: "5 s prep + 20 s capture", kind: "tremor", prepSec: 5, durationSec: 20 },
+    { id: "tremor_left",  label: "2b. Rest Tremor — Left Palm",  meta: "5 s prep + 20 s capture", kind: "tremor", prepSec: 5, durationSec: 20 },
+    { id: "gait_unified", label: "3. Gait & Sit-to-Stand (Voice)", meta: "5s prep • 20s walk • 5s turn • 20s back • 5s sit • 10s stand", kind: "gait_voice", totalSec: 65 }
+  ];
 
-    function sanitizeId(v) {
-      return (v || "").split(/[\s()[\]&]/)[0].replace(/[^A-Za-z0-9_-]/g, "").trim();
+  const GAIT_PHASES = [
+    { name: "prep_5s",      label: "Prep (5 s)",      sec: 5,  cue: "Place the phone securely in your pocket or waist pouch, and stand tall. Starting in five seconds." },
+    { name: "walk_out_20s", label: "Walk Out (20 s)", sec: 20, cue: "Walk forward at your normal pace." },
+    { name: "turn_5s",      label: "Turn (5 s)",      sec: 5,  cue: "Turn around safely." },
+    { name: "walk_back_20s",label: "Walk Back (20 s)",sec: 20, cue: "Walk back at your normal pace." },
+    { name: "sit_5s",       label: "Sit Down (5 s)",  sec: 5,  cue: "Sit down in the chair and relax." },
+    { name: "stand_10s",    label: "Stand Up (10 s)", sec: 10, cue: "Stand up smoothly, then hold still until the chime." }
+  ];
+
+  const state = {
+    selectedSlot: null,
+    running: false,
+    timers: [],
+    motionListener: null,
+    sensorGranted: false,
+    tapEvents: [],
+    imuSamples: [],
+    currentPhase: "idle",
+    runStartPerf: 0,
+    completedRuns: [],
+    latestPair: null
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  // Prefill Study ID from URL query (?id=SRHU-PD-001)
+  const urlId = new URLSearchParams(location.search).get("id");
+  if (urlId) $("studyId").value = urlId.trim();
+
+  function sanitizeId(v) {
+    return (v || "ANON").trim().replace(/[^A-Za-z0-9_-]/g, "_") || "ANON";
+  }
+
+  function makeStamp() {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+  }
+
+  function speakCue(text) {
+    if (!$("gaitVoiceToggle").checked) return;
+    if (!("speechSynthesis" in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 0.98;
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+
+  function playChime(freq = 660, durationMs = 160) {
+    if (!$("gaitVoiceToggle").checked) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      gain.gain.value = 0.08;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      setTimeout(() => { osc.stop(); ctx.close(); }, durationMs);
+    } catch (_) {}
+  }
+
+  function clearAllTimers() {
+    state.timers.forEach((id) => clearInterval(id));
+    state.timers.forEach((id) => clearTimeout(id));
+    state.timers = [];
+    if (state.motionListener) {
+      window.removeEventListener("devicemotion", state.motionListener);
+      state.motionListener = null;
     }
-
-    function compactStamp(date = new Date()) {
-      const pad = n => String(n).padStart(2, "0");
-      return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
+    if ("speechSynthesis" in window) {
+      try { window.speechSynthesis.cancel(); } catch (_) {}
     }
+  }
 
-    function pulse(ms) {
-      try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {}
-    }
+  function renderSlots() {
+    const grid = $("slotGrid");
+    grid.innerHTML = "";
+    SLOTS.forEach((slot) => {
+      const count = state.completedRuns.filter((r) => r.slot_id === slot.id).length;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "slot-btn" + (state.selectedSlot?.id === slot.id ? " active" : "");
+      btn.innerHTML = `<strong>${slot.label}</strong><span>${slot.meta}</span><div class="badge ${count ? "done" : ""}">${count ? `Recorded (${count})` : "Pending"}</div>`;
+      btn.onclick = () => selectSlot(slot);
+      grid.appendChild(btn);
+    });
+  }
 
-    // Harden Study ID from URL (?id=SRHU-PD-001)
-    const params = new URLSearchParams(window.location.search);
-    const cleanId = sanitizeId(params.get("id") || "");
-
-    const studyIdInput = document.getElementById("studyId");
-    if (cleanId) {
-      studyIdInput.value = cleanId;
-      studyIdInput.readOnly = true;
+  function selectSlot(slot) {
+    if (state.running) return;
+    state.selectedSlot = slot;
+    renderSlots();
+    $("stage").classList.remove("hidden");
+    $("phaseTitle").textContent = slot.label;
+    $("countdownDisplay").textContent = "—";
+    $("runStatus").textContent = "";
+    $("tapPanel").classList.toggle("hidden", slot.kind !== "tap");
+    $("imuPanel").classList.toggle("hidden", slot.kind === "tap");
+    if (slot.kind === "tap") {
+      $("phaseInstructions").textContent = "Alternate between PAD A and PAD B as steadily as possible for 30 seconds (ks_30).";
+    } else if (slot.kind === "tremor") {
+      $("phaseInstructions").textContent = "Rest forearm on a table with palm relaxed. 5-second countdown before 20-second recording.";
     } else {
-      studyIdInput.value = "SUBJ-" + Math.random().toString(36).substring(2, 6).toUpperCase();
+      $("phaseInstructions").textContent = "Guided 65 s voice protocol: 5 s prep → 20 s walk → 5 s turn → 20 s back → 5 s sit → 10 s stand.";
     }
+  }
 
-    const consentCheck = document.getElementById("consentCheck");
-    const btnContinueMenu = document.getElementById("btnContinueMenu");
-    consentCheck.addEventListener("change", () => {
-      btnContinueMenu.disabled = !consentCheck.checked;
-      btnContinueMenu.style.opacity = consentCheck.checked ? "1" : "0.5";
-    });
-
-    const state = {
-      studyId: "",
-      sessionStamp: compactStamp(),
-      ageYears: "NA",
-      sex: "NA",
-      weightKg: "NA",
-      medState: "NA",
-      hyStage: "NA",
-      mocaScore: "NA",
-      consentGiven: false,
-      consentTime: "",
-      userAgent: navigator.userAgent.replace(/,/g, ";"),
-      activeSlot: null,
-      running: false,
-      startTime: 0,
-      timerId: null,
-      prepTimerId: null,
-      tapEvents: [],
-      activeDown: {},
-      dwellTimes: [],
-      interTapTimes: [],
-      lastDownTime: null,
-      imuSamples: [],
-      records: {}
-    };
-
-    function show(id) {
-      ["screen-setup", "screen-menu", "screen-tap", "screen-tremor", "screen-gait", "screen-done", "screen-all"].forEach(s => {
-        document.getElementById(s).classList.toggle("hidden", s !== id);
-      });
-    }
-
-    function updateMenuBadges() {
-      Object.keys(SLOTS).forEach(slot => {
-        const el = document.getElementById("status-" + slot);
-        if (state.records[slot]) {
-          el.textContent = "Completed";
-          el.classList.add("done");
-        } else {
-          el.textContent = "Pending";
-          el.classList.remove("done");
-        }
-      });
-    }
-
-    function mean(arr) {
-      return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
-    }
-
-    function variance(arr) {
-      if (arr.length < 2) return 0;
-      const m = mean(arr);
-      return arr.reduce((acc, v) => acc + Math.pow(v - m, 2), 0) / (arr.length - 1);
-    }
-
-    function computeDetrendedRMS(samples) {
-      if (!samples.length) return 0;
-      const mags = samples.map(s => Math.sqrt(s.ax * s.ax + s.ay * s.ay + s.az * s.az));
-      const m = mean(mags);
-      return Math.sqrt(mean(mags.map(v => Math.pow(v - m, 2))));
-    }
-
-    function stopActiveTest() {
-      clearInterval(state.timerId);
-      clearInterval(state.prepTimerId);
-      state.timerId = null;
-      state.prepTimerId = null;
-      state.running = false;
-      window.removeEventListener("devicemotion", onMotion);
-      ["tremorTimer", "gaitTimer", "tapTimer"].forEach(id => document.getElementById(id).classList.remove("prep"));
-      document.getElementById("btnBeginTap").disabled = false;
-      document.getElementById("btnBeginTremor").disabled = false;
-      document.getElementById("btnBeginGait").disabled = false;
-    }
-
-    function setBadges(tag) {
-      ["badgeMenuId", "badgeTapId", "badgeTremorId", "badgeGaitId", "badgeAllId"].forEach(id => {
-        document.getElementById(id).textContent = tag;
-      });
-    }
-
-    function baseMetadata(runStamp) {
-      return {
-        study_id: state.studyId,
-        session_stamp: state.sessionStamp,
-        run_stamp: runStamp,
-        age_years: state.ageYears,
-        sex: state.sex,
-        weight_kg: state.weightKg,
-        med_state: state.medState,
-        hy_stage: state.hyStage,
-        moca_score: state.mocaScore,
-        consent_research: state.consentGiven ? "YES" : "NO",
-        consent_iso: state.consentTime
-      };
-    }
-
-    // ---- SETUP -> MENU ----
-    btnContinueMenu.addEventListener("click", () => {
-      if (!consentCheck.checked) return;
-      state.studyId = sanitizeId(studyIdInput.value) || "UNKNOWN";
-      studyIdInput.value = state.studyId;
-      state.sessionStamp = compactStamp();
-      state.ageYears = document.getElementById("ageYears").value.trim() || "NA";
-      state.sex = document.getElementById("sexAtBirth").value;
-      state.weightKg = document.getElementById("weightKg").value.trim() || "NA";
-      state.medState = document.getElementById("medState").value;
-      state.hyStage = document.getElementById("hyStage").value;
-      const mocaVal = document.getElementById("mocaScore").value.trim();
-      state.mocaScore = mocaVal === "" ? "NA" : mocaVal;
-      state.consentGiven = true;
-      if (!state.consentTime) state.consentTime = new Date().toISOString();
-
-      setBadges(`${state.studyId} • ${state.medState}`);
-      updateMenuBadges();
-      show("screen-menu");
-    });
-
-    // ---- MENU -> SLOT ----
-    document.querySelectorAll(".menu-btn[data-slot]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        stopActiveTest();
-        const slot = btn.getAttribute("data-slot");
-        const cfg = SLOTS[slot];
-        state.activeSlot = slot;
-
-        if (cfg.modality === "tap") {
-          document.getElementById("tapTitle").textContent = `${cfg.label} (30 s)`;
-          document.getElementById("tapPhase").textContent = "Ready";
-          document.getElementById("tapTimer").textContent = "30.0 s";
-          document.getElementById("tapCount").textContent = "0";
-          show("screen-tap");
-        } else if (cfg.modality === "tremor") {
-          document.getElementById("tremorTitle").textContent = `${cfg.label} (20 s)`;
-          document.getElementById("tremorDesc").textContent =
-            `Rest your ${cfg.hand.toLowerCase()} forearm on a table with your palm relaxed and the phone flat in your ${cfg.hand.toLowerCase()} palm.`;
-          document.getElementById("tremorPhase").textContent = "5 s countdown after pressing Start";
-          document.getElementById("tremorTimer").textContent = "20.0 s";
-          document.getElementById("imuCount").textContent = "0";
-          show("screen-tremor");
-        } else {
-          document.getElementById("gaitPhase").textContent = "5 s countdown after pressing Start";
-          document.getElementById("gaitTimer").textContent = "20.0 s";
-          document.getElementById("gaitCount").textContent = "0";
-          show("screen-gait");
-        }
-      });
-    });
-
-    document.getElementById("btnBackSetup").addEventListener("click", () => { stopActiveTest(); show("screen-setup"); });
-    document.getElementById("btnCancelTap").addEventListener("click", () => { stopActiveTest(); show("screen-menu"); });
-    document.getElementById("btnCancelTremor").addEventListener("click", () => { stopActiveTest(); show("screen-menu"); });
-    document.getElementById("btnCancelGait").addEventListener("click", () => { stopActiveTest(); show("screen-menu"); });
-    document.getElementById("btnReturnMenu").addEventListener("click", () => { updateMenuBadges(); show("screen-menu"); });
-    document.getElementById("btnOpenAllSummary").addEventListener("click", () => { renderAllSummary(); show("screen-all"); });
-    document.getElementById("btnDoneToAll").addEventListener("click", () => { renderAllSummary(); show("screen-all"); });
-    document.getElementById("btnAllToMenu").addEventListener("click", () => { updateMenuBadges(); show("screen-menu"); });
-
-    // ---- TAP TEST ----
-    document.getElementById("btnBeginTap").addEventListener("click", () => {
-      const cfg = SLOTS[state.activeSlot];
-      state.tapEvents = [];
-      state.dwellTimes = [];
-      state.interTapTimes = [];
-      state.lastDownTime = null;
-      state.activeDown = {};
-      state.running = true;
-      state.startTime = performance.now();
-      document.getElementById("btnBeginTap").disabled = true;
-      document.getElementById("tapPhase").textContent = "Recording — tap A and B alternately";
-
-      state.timerId = setInterval(() => {
-        const elapsed = performance.now() - state.startTime;
-        const left = Math.max(0, (cfg.durationMs - elapsed) / 1000);
-        document.getElementById("tapTimer").textContent = left.toFixed(1) + " s";
-        if (elapsed >= cfg.durationMs) {
-          stopActiveTest();
-          pulse(150);
-          finalizeTapSlot(state.activeSlot);
-        }
-      }, 100);
-    });
-
-    function handlePadDown(target, e) {
-      e.preventDefault();
-      if (!state.running) return;
-      const t = performance.now() - state.startTime;
-      state.activeDown[target] = t;
-      state.tapEvents.push({ t_ms: t.toFixed(2), type: "down", target, x: (e.clientX || 0).toFixed(1), y: (e.clientY || 0).toFixed(1) });
-      if (state.lastDownTime !== null) state.interTapTimes.push(t - state.lastDownTime);
-      state.lastDownTime = t;
-      document.getElementById("tapCount").textContent = state.tapEvents.filter(ev => ev.type === "down").length;
-    }
-
-    function handlePadUp(target, e) {
-      e.preventDefault();
-      if (!state.running) return;
-      const t = performance.now() - state.startTime;
-      if (state.activeDown[target] !== undefined) {
-        state.dwellTimes.push(t - state.activeDown[target]);
-        delete state.activeDown[target];
+  async function requestMotionPermission() {
+    if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+      try {
+        const res = await DeviceMotionEvent.requestPermission();
+        state.sensorGranted = res === "granted";
+      } catch (_) {
+        state.sensorGranted = false;
       }
-      state.tapEvents.push({ t_ms: t.toFixed(2), type: "up", target, x: (e.clientX || 0).toFixed(1), y: (e.clientY || 0).toFixed(1) });
+    } else {
+      state.sensorGranted = "DeviceMotionEvent" in window;
     }
+    $("sensorStatus").textContent = state.sensorGranted ? "Sensors: ready" : "Sensors: unavailable/denied";
+  }
 
-    ["A", "B"].forEach(lbl => {
-      const el = document.getElementById("pad" + lbl);
-      el.addEventListener("pointerdown", e => handlePadDown(lbl, e));
-      el.addEventListener("pointerup", e => handlePadUp(lbl, e));
-      el.addEventListener("pointercancel", e => handlePadUp(lbl, e));
-    });
+  $("btnSensorPerm").onclick = requestMotionPermission;
 
-    function finalizeTapSlot(slot) {
-      const cfg = SLOTS[slot];
-      const runStamp = compactStamp();
-      const ks30 = state.tapEvents.filter(ev => ev.type === "down").length;
-      const atMean = mean(state.dwellTimes);
-      const isVar = variance(state.interTapTimes);
-
-      let tier = "Insufficient_Data";
-      if (ks30 >= 70 && isVar < 15000) tier = "Tier_0_Baseline";
-      else if (ks30 >= 45) tier = "Tier_1_Mild_Variance";
-      else if (ks30 >= 25) tier = "Tier_2_Moderate_Variance";
-      else if (ks30 > 0) tier = "Tier_3_Marked_Variance";
-
-      const rawRows = state.tapEvents.map(ev => ({
-        study_id: state.studyId, run_stamp: runStamp, slot, stream: "tap", hand: cfg.hand,
-        t_ms: ev.t_ms, col1: ev.type, col2: ev.target, col3: ev.x, col4: ev.y, col5: "", col6: "", col7: ""
-      }));
-
-      const summary = Object.assign(baseMetadata(runStamp), {
-        slot, test_label: cfg.label, modality: "tap", hand: cfg.hand,
-        date_iso: new Date().toISOString(), ks_30: ks30, at_mean_ms: atMean.toFixed(2),
-        is_var_ms2: isVar.toFixed(2), sample_count: rawRows.length, rms_ms2: "",
-        exploratory_kinematic_tier: tier, tier_basis: "placeholder_rule_v0", device_info: state.userAgent
-      });
-
-      state.records[slot] = { summary, rawRows, runStamp };
-      showDoneScreen(slot, `${ks30} taps`, "Kinesia Score (KS30)", `${atMean.toFixed(1)} ms`, "Mean Dwell / AT", tier);
-    }
-
-    // ---- IMU (TREMOR & GAIT WITH 5s PREP COUNTDOWN) ----
-    function onMotion(e) {
+  function attachMotionRecorder(phaseGetter) {
+    state.imuSamples = [];
+    const handler = (ev) => {
       if (!state.running) return;
-      const t = performance.now() - state.startTime;
-      const acc = e.acceleration || e.accelerationIncludingGravity || {};
-      const rot = e.rotationRate || {};
+      const tMs = Math.round(performance.now() - state.runStartPerf);
+      const a = ev.accelerationIncludingGravity || ev.acceleration || {};
+      const r = ev.rotationRate || {};
       state.imuSamples.push({
-        t_ms: t.toFixed(2),
-        ax: Number(acc.x ?? 0), ay: Number(acc.y ?? 0), az: Number(acc.z ?? 0),
-        gx: Number(rot.alpha ?? 0), gy: Number(rot.beta ?? 0), gz: Number(rot.gamma ?? 0),
-        interval_ms: Number(e.interval ?? 0)
+        t_ms: tMs,
+        phase: phaseGetter(),
+        ax: a.x ?? "",
+        ay: a.y ?? "",
+        az: a.z ?? "",
+        gx: r.alpha ?? "",
+        gy: r.beta ?? "",
+        gz: r.gamma ?? ""
       });
-      const cfg = SLOTS[state.activeSlot];
-      const countEl = cfg.modality === "gait" ? "gaitCount" : "imuCount";
-      document.getElementById(countEl).textContent = state.imuSamples.length;
+      const mag = computeDetrendedRms(state.imuSamples);
+      $("imuLiveStats").textContent = `Samples: ${state.imuSamples.length} • Detrended RMS: ${mag.toFixed(3)} m/s²`;
+    };
+    state.motionListener = handler;
+    window.addEventListener("devicemotion", handler);
+  }
+
+  function computeDetrendedRms(samples) {
+    const valid = samples.filter((s) => typeof s.ax === "number" && typeof s.ay === "number" && typeof s.az === "number");
+    if (valid.length < 4) return 0;
+    const mags = valid.map((s) => Math.hypot(s.ax, s.ay, s.az));
+    const mean = mags.reduce((acc, v) => acc + v, 0) / mags.length;
+    const sq = mags.reduce((acc, v) => acc + (v - mean) ** 2, 0) / mags.length;
+    return Math.sqrt(sq);
+  }
+
+  function computeTapMetrics(events) {
+    const ks30 = events.length;
+    let switches = 0;
+    const intervals = [];
+    for (let i = 1; i < events.length; i++) {
+      if (events[i].pad !== events[i - 1].pad) switches++;
+      intervals.push(events[i].t_ms - events[i - 1].t_ms);
     }
+    const atMeanMs = intervals.length ? intervals.reduce((a, b) => a + b, 0) / intervals.length : 0;
+    const isVarMs2 = intervals.length > 1
+      ? intervals.reduce((a, v) => a + (v - atMeanMs) ** 2, 0) / intervals.length
+      : 0;
+    return { ks_30: ks30, switches, at_mean_ms: Number(atMeanMs.toFixed(2)), is_var_ms2: Number(isVarMs2.toFixed(2)) };
+  }
 
-    async function startIMUSlot(slot) {
-      const cfg = SLOTS[slot];
-      if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
-        try {
-          const resp = await DeviceMotionEvent.requestPermission();
-          if (resp !== "granted") {
-            alert("Motion permission denied. Returning to menu.");
-            show("screen-menu");
-            return;
-          }
-        } catch (err) {
-          alert("Could not request motion sensor: " + err.message);
-        }
-      }
+  function registerTap(pad) {
+    if (!state.running || state.selectedSlot?.kind !== "tap") return;
+    const tMs = Math.round(performance.now() - state.runStartPerf);
+    state.tapEvents.push({ t_ms: tMs, pad });
+    const m = computeTapMetrics(state.tapEvents);
+    $("tapLiveStats").textContent = `Keystrokes (ks_30): ${m.ks_30} • Switches: ${m.switches}`;
+  }
 
-      stopActiveTest();
-      state.imuSamples = [];
-      const btnId = cfg.modality === "gait" ? "btnBeginGait" : "btnBeginTremor";
-      const timerId = cfg.modality === "gait" ? "gaitTimer" : "tremorTimer";
-      const phaseId = cfg.modality === "gait" ? "gaitPhase" : "tremorPhase";
-      const countId = cfg.modality === "gait" ? "gaitCount" : "imuCount";
+  ["padA", "padB"].forEach((id) => {
+    const el = $(id);
+    const padName = id === "padA" ? "A" : "B";
+    el.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      el.classList.add("pressed");
+      registerTap(padName);
+    });
+    const release = () => el.classList.remove("pressed");
+    el.addEventListener("pointerup", release);
+    el.addEventListener("pointercancel", release);
+    el.addEventListener("pointerleave", release);
+  });
 
-      document.getElementById(btnId).disabled = true;
-      document.getElementById(countId).textContent = "0";
+  function validateBeforeStart() {
+    if (!$("consentResearch").checked || !$("consentIso").checked) {
+      $("runStatus").textContent = "Please check both research-only and local-storage consent boxes first.";
+      return false;
+    }
+    if (!state.selectedSlot) return false;
+    return true;
+  }
 
-      let prepLeft = cfg.prepSec;
-      const timerEl = document.getElementById(timerId);
-      const phaseEl = document.getElementById(phaseId);
-      timerEl.classList.add("prep");
-      phaseEl.textContent = cfg.modality === "gait"
-        ? "Put phone in pocket/waist pouch now..."
-        : "Rest forearm & relax palm now...";
-      timerEl.textContent = `Get ready: ${prepLeft}`;
+  function startRun() {
+    if (!validateBeforeStart()) return;
+    clearAllTimers();
+    state.running = true;
+    state.tapEvents = [];
+    state.imuSamples = [];
+    state.runStartPerf = performance.now();
+    $("btnStartRun").disabled = true;
+    $("btnStopRun").classList.remove("hidden");
+    $("runStatus").textContent = "Recording in progress...";
 
-      state.prepTimerId = setInterval(() => {
-        prepLeft -= 1;
-        if (prepLeft > 0) {
-          timerEl.textContent = `Get ready: ${prepLeft}`;
-        } else {
-          clearInterval(state.prepTimerId);
-          state.prepTimerId = null;
-          timerEl.classList.remove("prep");
-          phaseEl.textContent = "Recording in progress...";
-          pulse(100);
+    const slot = state.selectedSlot;
 
-          state.running = true;
-          state.startTime = performance.now();
-          window.addEventListener("devicemotion", onMotion);
-
-          state.timerId = setInterval(() => {
-            const elapsed = performance.now() - state.startTime;
-            const left = Math.max(0, (cfg.durationMs - elapsed) / 1000);
-            timerEl.textContent = left.toFixed(1) + " s";
-            if (elapsed >= cfg.durationMs) {
-              stopActiveTest();
-              pulse(180);
-              finalizeIMUSlot(slot);
-            }
-          }, 100);
+    if (slot.kind === "tap") {
+      state.currentPhase = "tap_30s";
+      let rem = slot.durationSec;
+      $("countdownDisplay").textContent = `${rem}s`;
+      $("tapLiveStats").textContent = "Keystrokes (ks_30): 0 • Switches: 0";
+      const iv = setInterval(() => {
+        rem--;
+        $("countdownDisplay").textContent = `${Math.max(0, rem)}s`;
+        if (rem <= 0) {
+          clearInterval(iv);
+          finishRun();
         }
       }, 1000);
+      state.timers.push(iv);
+      return;
     }
 
-    function finalizeIMUSlot(slot) {
-      const cfg = SLOTS[slot];
-      const runStamp = compactStamp();
-      const rms = computeDetrendedRMS(state.imuSamples);
-      const n = state.imuSamples.length;
-      let tier = "Insufficient_Data";
-      if (n >= 20) {
-        if (cfg.modality === "tremor") {
-          tier = rms < 0.25 ? "Tier_0_Baseline" : rms < 0.75 ? "Tier_1_Mild_Variance" : rms < 1.5 ? "Tier_2_Moderate_Variance" : "Tier_3_Marked_Variance";
-        } else {
-          tier = rms < 0.8 ? "Tier_0_Baseline" : rms < 2.0 ? "Tier_1_Mild_Variance" : rms < 3.5 ? "Tier_2_Moderate_Variance" : "Tier_3_Marked_Variance";
+    if (!state.sensorGranted) {
+      requestMotionPermission();
+    }
+
+    if (slot.kind === "tremor") {
+      let rem = slot.prepSec;
+      state.currentPhase = "prep_5s";
+      $("phaseTitle").textContent = `${slot.label} — Prep (5 s)`;
+      $("countdownDisplay").textContent = `${rem}s`;
+      attachMotionRecorder(() => state.currentPhase);
+
+      const prepIv = setInterval(() => {
+        rem--;
+        $("countdownDisplay").textContent = `${Math.max(0, rem)}s`;
+        if (rem <= 0) {
+          clearInterval(prepIv);
+          state.currentPhase = "capture_20s";
+          let recRem = slot.durationSec;
+          $("phaseTitle").textContent = `${slot.label} — Recording (20 s)`;
+          $("countdownDisplay").textContent = `${recRem}s`;
+          const recIv = setInterval(() => {
+            recRem--;
+            $("countdownDisplay").textContent = `${Math.max(0, recRem)}s`;
+            if (recRem <= 0) {
+              clearInterval(recIv);
+              finishRun();
+            }
+          }, 1000);
+          state.timers.push(recIv);
         }
+      }, 1000);
+      state.timers.push(prepIv);
+      return;
+    }
+
+    // Unified Gait & Sit-to-Stand with Voice-Over ONLY
+    attachMotionRecorder(() => state.currentPhase);
+    let idx = 0;
+
+    const runPhase = () => {
+      if (!state.running) return;
+      if (idx >= GAIT_PHASES.length) {
+        playChime(880, 240);
+        finishRun();
+        return;
       }
+      const p = GAIT_PHASES[idx];
+      state.currentPhase = p.name;
+      $("phaseTitle").textContent = `3. Gait & Sit-to-Stand — ${p.label}`;
+      $("phaseInstructions").textContent = p.cue;
+      playChime(idx === 0 ? 520 : 660, 140);
+      speakCue(p.cue);
 
-      const streamName = cfg.modality === "gait" ? "imu_gait" : "imu";
-      const rawRows = state.imuSamples.map(s => ({
-        study_id: state.studyId, run_stamp: runStamp, slot, stream: streamName, hand: cfg.hand,
-        t_ms: s.t_ms,
-        col1: s.ax.toFixed(4), col2: s.ay.toFixed(4), col3: s.az.toFixed(4),
-        col4: s.gx.toFixed(4), col5: s.gy.toFixed(4), col6: s.gz.toFixed(4), col7: s.interval_ms.toFixed(2)
-      }));
-
-      const summary = Object.assign(baseMetadata(runStamp), {
-        slot, test_label: cfg.label, modality: cfg.modality, hand: cfg.hand,
-        date_iso: new Date().toISOString(), ks_30: "", at_mean_ms: "", is_var_ms2: "",
-        sample_count: n, rms_ms2: rms.toFixed(4),
-        exploratory_kinematic_tier: tier, tier_basis: "placeholder_rule_v0", device_info: state.userAgent
-      });
-
-      state.records[slot] = { summary, rawRows, runStamp };
-      showDoneScreen(slot, `${rms.toFixed(3)} m/s²`, "Detrended RMS", `${n} pts`, "Samples Captured", tier);
-    }
-
-    document.getElementById("btnBeginTremor").addEventListener("click", () => startIMUSlot(state.activeSlot));
-    document.getElementById("btnBeginGait").addEventListener("click", () => startIMUSlot(state.activeSlot));
-
-    function showDoneScreen(slot, m1, l1, m2, l2, tier) {
-      const cfg = SLOTS[slot];
-      document.getElementById("badgeDoneTest").textContent = `${state.studyId} • ${slot.toUpperCase()} • ${state.medState}`;
-      document.getElementById("doneTitle").textContent = `${cfg.label} Complete`;
-      document.getElementById("resMetric1").textContent = m1;
-      document.getElementById("lblMetric1").textContent = l1;
-      document.getElementById("resMetric2").textContent = m2;
-      document.getElementById("lblMetric2").textContent = l2;
-      document.getElementById("resTier").textContent = tier;
-      updateMenuBadges();
-      show("screen-done");
-    }
-
-    // ---- MOBILE ALL-TESTS SUMMARY ----
-    function renderAllSummary() {
-      const list = document.getElementById("allSummaryList");
-      list.innerHTML = "";
-      Object.keys(SLOTS).forEach(slot => {
-        const cfg = SLOTS[slot];
-        const rec = state.records[slot];
-        const div = document.createElement("div");
-        div.className = "summary-item";
-        if (!rec) {
-          div.innerHTML = `<div class="summary-item-head"><span>${cfg.label}</span><span class="status-pill">Pending</span></div>`;
-        } else {
-          const s = rec.summary;
-          const detail = s.modality === "tap"
-            ? `KS30: <strong>${s.ks_30}</strong> • Dwell: <strong>${s.at_mean_ms} ms</strong>`
-            : `RMS: <strong>${s.rms_ms2} m/s²</strong> • Samples: <strong>${s.sample_count}</strong>`;
-          div.innerHTML = `
-            <div class="summary-item-head"><span>${cfg.label}</span><span class="status-pill done">Completed</span></div>
-            <div class="summary-grid">
-              <div>${detail}</div>
-              <div>Tier: <strong>${s.exploratory_kinematic_tier}</strong></div>
-            </div>`;
+      let rem = p.sec;
+      $("countdownDisplay").textContent = `${rem}s`;
+      const iv = setInterval(() => {
+        rem--;
+        $("countdownDisplay").textContent = `${Math.max(0, rem)}s`;
+        if (rem <= 0) {
+          clearInterval(iv);
+          idx++;
+          runPhase();
         }
-        list.appendChild(div);
-      });
+      }, 1000);
+      state.timers.push(iv);
+    };
+
+    runPhase();
+  }
+
+  function stopRun() {
+    if (!state.running) return;
+    clearAllTimers();
+    state.running = false;
+    $("btnStartRun").disabled = false;
+    $("btnStopRun").classList.add("hidden");
+    $("runStatus").textContent = "Run aborted (not saved).";
+  }
+
+  function toCsv(rows) {
+    if (!rows.length) return "";
+    const headers = Object.keys(rows[0]);
+    const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    return [headers.join(","), ...rows.map((r) => headers.map((h) => esc(r[h])).join(","))].join("\n");
+  }
+
+  function downloadText(filename, text) {
+    const blob = new Blob([text], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function finishRun() {
+    clearAllTimers();
+    state.running = false;
+    $("btnStartRun").disabled = false;
+    $("btnStopRun").classList.add("hidden");
+
+    const slot = state.selectedSlot;
+    const studyId = sanitizeId($("studyId").value);
+    const medState = $("medState").value;
+    const stamp = makeStamp();
+    const baseName = `${studyId}_${slot.id}_${medState}_${stamp}`;
+
+    const tapMetrics = slot.kind === "tap" ? computeTapMetrics(state.tapEvents) : { ks_30: "", switches: "", at_mean_ms: "", is_var_ms2: "" };
+    const activeImu = slot.kind === "gait_voice"
+      ? state.imuSamples.filter((s) => s.phase !== "prep_5s")
+      : state.imuSamples.filter((s) => s.phase === "capture_20s");
+    const rmsActive = slot.kind === "tap" ? "" : Number(computeDetrendedRms(activeImu).toFixed(4));
+
+    const summaryRow = {
+      study_id: studyId,
+      slot_id: slot.id,
+      med_state: medState,
+      run_stamp: stamp,
+      age_years: $("ageYears").value,
+      sex: $("sex").value,
+      weight_kg: $("weightKg").value,
+      hy_stage: $("hyStage").value,
+      moca_score: $("mocaScore").value,
+      voice_enabled: slot.kind === "gait_voice" ? String($("gaitVoiceToggle").checked) : "false",
+      ks_30: tapMetrics.ks_30,
+      switches: tapMetrics.switches,
+      at_mean_ms: tapMetrics.at_mean_ms,
+      is_var_ms2: tapMetrics.is_var_ms2,
+      imu_samples_total: slot.kind === "tap" ? "" : state.imuSamples.length,
+      detrended_rms_ms2: rmsActive
+    };
+
+    const rawRows = slot.kind === "tap"
+      ? state.tapEvents.map((e, i) => ({ study_id: studyId, slot_id: slot.id, med_state: medState, run_stamp: stamp, idx: i, t_ms: e.t_ms, pad: e.pad }))
+      : state.imuSamples.map((s, i) => ({ study_id: studyId, slot_id: slot.id, med_state: medState, run_stamp: stamp, idx: i, ...s }));
+
+    const summaryCsv = toCsv([summaryRow]);
+    const rawCsv = toCsv(rawRows);
+    const pair = {
+      summaryName: `${baseName}_summary.csv`,
+      summaryCsv,
+      rawName: `${baseName}_raw.csv`,
+      rawCsv
+    };
+
+    state.latestPair = pair;
+    state.completedRuns.push(summaryRow);
+    $("btnExportLatest").disabled = false;
+    $("runStatus").textContent = `Completed. Ready to save: ${pair.summaryName} & ${pair.rawName}`;
+
+    renderSlots();
+    renderLog();
+  }
+
+  function renderLog() {
+    const box = $("runLog");
+    if (!state.completedRuns.length) {
+      box.innerHTML = `<span class="status">No runs completed yet.</span>`;
+      return;
     }
+    box.innerHTML = state.completedRuns.slice().reverse().map((r) => {
+      const metric = r.ks_30 !== ""
+        ? `ks_30=${r.ks_30}, at_mean_ms=${r.at_mean_ms}`
+        : `RMS=${r.detrended_rms_ms2} m/s² (${r.imu_samples_total} pts)`;
+      return `<div class="log-item"><span><strong>${r.slot_id}</strong> [${r.med_state}] • ${r.run_stamp}</span><span>${metric}</span></div>`;
+    }).join("");
+  }
 
-    // ---- CSV EXPORT ----
-    function downloadCSV(filename, text) {
-      const blob = new Blob([text], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }
+  $("btnStartRun").onclick = startRun;
+  $("btnStopRun").onclick = stopRun;
+  $("btnExportLatest").onclick = () => {
+    if (!state.latestPair) return;
+    downloadText(state.latestPair.summaryName, state.latestPair.summaryCsv);
+    downloadText(state.latestPair.rawName, state.latestPair.rawCsv);
+  };
+  $("btnExportSession").onclick = () => {
+    if (!state.completedRuns.length) return;
+    const studyId = sanitizeId($("studyId").value);
+    downloadText(`${studyId}_session_summary_${makeStamp()}.csv`, toCsv(state.completedRuns));
+  };
 
-    function summariesToCSV(summaries) {
-      if (!summaries.length) return "";
-      const headers = Object.keys(summaries[0]).join(",");
-      const rows = summaries.map(obj =>
-        Object.values(obj).map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")
-      );
-      return `${headers}\n${rows.join("\n")}\n`;
-    }
-
-    function rawRowsToCSV(rows) {
-      const headers = "study_id,run_stamp,slot,stream,hand,t_ms,col1_type_or_ax,col2_target_or_ay,col3_x_or_az,col4_y_or_gx,col5_gy,col6_gz,col7_interval_ms";
-      const lines = rows.map(r =>
-        [r.study_id, r.run_stamp, r.slot, r.stream, r.hand, r.t_ms, r.col1, r.col2, r.col3, r.col4, r.col5, r.col6, r.col7]
-          .map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")
-      );
-      return `${headers}\n${lines.join("\n")}\n`;
-    }
-
-    document.getElementById("btnDlSlotSummary").addEventListener("click", () => {
-      const rec = state.records[state.activeSlot];
-      if (!rec) return;
-      const fname = `${state.studyId}_${state.activeSlot}_${state.medState}_${rec.runStamp}_summary.csv`;
-      downloadCSV(fname, summariesToCSV([rec.summary]));
-    });
-
-    document.getElementById("btnDlSlotRaw").addEventListener("click", () => {
-      const rec = state.records[state.activeSlot];
-      if (!rec) return;
-      const fname = `${state.studyId}_${state.activeSlot}_${state.medState}_${rec.runStamp}_raw_events.csv`;
-      downloadCSV(fname, rawRowsToCSV(rec.rawRows));
-    });
-
-    document.getElementById("btnDlAllSummary").addEventListener("click", () => {
-      const summaries = Object.keys(SLOTS).map(k => state.records[k]?.summary).filter(Boolean);
-      if (!summaries.length) { alert("No tests completed yet."); return; }
-      const fname = `${state.studyId}_all_${state.medState}_${state.sessionStamp}_summary.csv`;
-      downloadCSV(fname, summariesToCSV(summaries));
-    });
-
-    document.getElementById("btnDlAllRaw").addEventListener("click", () => {
-      const rows = Object.keys(SLOTS).flatMap(k => state.records[k]?.rawRows || []);
-      if (!rows.length) { alert("No raw samples captured yet."); return; }
-      const fname = `${state.studyId}_all_${state.medState}_${state.sessionStamp}_raw_events.csv`;
-      downloadCSV(fname, rawRowsToCSV(rows));
-    });
-  </script>
+  renderSlots();
+  selectSlot(SLOTS[0]);
+})();
+</script>
 </body>
 </html>
