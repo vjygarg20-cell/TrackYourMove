@@ -1,25 +1,35 @@
 # TrackYourMove
 
-Browser-based home kinematic assessment suite (`kinematic_suite.html`) designed for HTTPS hosting via GitHub Pages and sharing with coded Study IDs (no participant names collected in the web app).
+Browser-based bilateral home kinematic assessment suite (`kinematic_suite.html`) designed for HTTPS hosting via GitHub Pages and sharing with coded Study IDs (no participant names collected in the web app).
 
 ## Live URL & Study ID Links
 
 - Base URL: `https://vjygarg20-cell.github.io/TrackYourMove/kinematic_suite.html`
 - Coded participant link example: `https://vjygarg20-cell.github.io/TrackYourMove/kinematic_suite.html?id=SRHU-PD-001`
-- Keep the `Study ID` <-> participant identity key strictly offline in a password-protected enrollment log so exported CSV files remain pseudonymous and linkable to clinical scores or biomarker/SAA tables.
+- Keep the `Study ID` <-> participant identity key strictly offline in a password-protected enrollment log so exported CSV files remain pseudonymous and linkable to clinical scores, CRF sheets, or biomarker/SAA tables.
 
-## Test Protocol (~1.5 minutes)
+## Consent & Registration
 
-1. **Test 1 — Alternating Finger Tapping (30 s):** Tap **A** and **B** alternately as fast and accurately as possible.
-2. **Test 2 — Rest Tremor IMU (20 s):** Rest the forearm on a table with the hand relaxed and the phone flat in the palm.
-3. **Test 3 — Gait Walk IMU (20 s, skippable):** Place the phone in a front pocket or waist pouch and walk along a clear, well-lit path.
+- Mandatory research consent checkbox gates entry to the test menu (`consent_research`, `consent_iso`).
+- Optional basic covariates captured in the app: `age_years`, `sex`, `weight_kg`, `med_state`, plus optional coordinator-entered `hy_stage` and `moca_score`.
+- Sensitive medical history (comorbidities, tobacco/smoking, alcohol, substance use) stays in a separate offline clinician CRF keyed by `study_id`.
+
+## Test Menu Protocol
+
+1. **1a. Tap Test — Right Hand (30 s):** Alternating **A**/**B** tapping.
+2. **1b. Tap Test — Left Hand (30 s):** Alternating **A**/**B** tapping.
+3. **2a. Tremor Test — Right Palm (20 s):** Forearm on table, phone flat in right palm.
+4. **2b. Tremor Test — Left Palm (20 s):** Forearm on table, phone flat in left palm.
+5. **3. Gait Test — Walk (20 s):** Phone in front pocket or waist pouch along a clear path.
 
 ## Exported CSV Files
 
-- `<STUDY_ID>_summary.csv`: Session metadata (`study_id`, `date_iso`, `hand`, `med_state`, `device_info`) and summary metrics (`ks_30`, `at_mean_ms`, `is_var_ms2`, `imu_samples`, `tremor_rms_ms2`, `gait_samples`, `gait_rms_ms2`).
-- `<STUDY_ID>_raw_events.csv`: Timestamped event log across `tap`, `imu`, and `imu_gait` streams.
+- Per-test: `<STUDY_ID>_<slot>_summary.csv` and `<STUDY_ID>_<slot>_raw_events.csv` (`tap_right`, `tap_left`, `tremor_right`, `tremor_left`, `gait`).
+- Combined session: `<STUDY_ID>_all_summary.csv` and `<STUDY_ID>_all_raw_events.csv`.
+- `exploratory_kinematic_tier` is a research-only screening label and does not replace clinician-rated MDS-UPDRS, Hoehn & Yahr, or MoCA scores.
 
 ## Local QC & Analysis
 
-- Run `python verify_exports.py SRHU-PD-001` in Command Prompt to verify stream counts, estimated sampling rate, detrended RMS, and band peak frequencies before merging with biomarker/SAA datasets.
-- Browser `DeviceMotionEvent` capture requires `https://` (open in Chrome on Android or Safari on iPhone rather than an in-app preview when recording).
+- Run `python verify_exports.py SRHU-PD-001` in Command Prompt to validate streams and sampling rates.
+- Run `python evaluate_efficacy.py merged_cohort.csv` to compare kinematic metrics/tiers against clinical scores and SAA kinetics.
+- Open in Chrome (Android) or Safari (iPhone) over `https://` for `DeviceMotionEvent` access.
