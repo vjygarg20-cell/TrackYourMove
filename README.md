@@ -1,35 +1,24 @@
-# TrackYourMove
+# TrackYourMove — Kinematic Suite (PMDL)
 
-Browser-based bilateral home kinematic assessment suite (`kinematic_suite.html`) designed for HTTPS hosting via GitHub Pages and sharing with coded Study IDs (no participant names collected in the web app).
+Client-side browser tool (`kinematic_suite.html`) developed for the **Protein Misfolding Disorder Lab (PMDL)** to capture bilateral motor kinematics with zero cloud storage. All recordings remain local on the participant's device as CSV files and are linked offline exclusively via coded Study IDs (e.g., `PMDL-PD-001`).
 
-## Live URL & Study ID Links
+## Assessment Slots
+- **1a / 1b. Finger Tapping (Right / Left):** 30 s active capture (`ks_30`, `switches`, `at_mean_ms`, `is_var_ms2`).
+- **2a / 2b. Rest Tremor IMU (Right / Left Palm):** 5 s prep countdown + 20 s capture (`prep_5s` excluded from summary `detrended_rms_ms2`).
+- **3. Gait, Turn, Sit & Stand (`gait_60s_voice`):** 60 s guided IMU protocol with optional Web Speech voice-over and chimes (`prep_5s` 5 s → `walk_out_15s` 15 s → `turn_5s` 5 s → `walk_back_15s` 15 s → `sit_5s` 5 s → `stand_15s` 15 s). Voice cues apply only to this slot, with visual/chime fallback if TTS is unavailable.
 
-- Base URL: `https://vjygarg20-cell.github.io/TrackYourMove/kinematic_suite.html`
-- Coded participant link example: `https://vjygarg20-cell.github.io/TrackYourMove/kinematic_suite.html?id=SRHU-PD-001`
-- Keep the `Study ID` <-> participant identity key strictly offline in a password-protected enrollment log so exported CSV files remain pseudonymous and linkable to clinical scores, CRF sheets, or biomarker/SAA tables.
+## Local Exports & Schema
+Each completed run prepares a pair of local CSV downloads:
+- `<study_id>_<slot_id>_<med_state>_<run_stamp>_summary.csv`
+- `<study_id>_<slot_id>_<med_state>_<run_stamp>_raw.csv`
 
-## Consent & Registration
+Summary exports include `lab_code` (`PMDL`), `study_id`, `slot_id`, `med_state`, `run_stamp`, optional CRF covariates (`age_years`, `sex`, `weight_kg`, `hy_stage`, `moca_score`), `voice_enabled`, tapping metrics, and IMU sample/RMS fields. Session summaries can also be exported locally.
 
-- Mandatory research consent checkbox gates entry to the test menu (`consent_research`, `consent_iso`).
-- Optional basic covariates captured in the app: `age_years`, `sex`, `weight_kg`, `med_state`, plus optional coordinator-entered `hy_stage` and `moca_score`.
-- Sensitive medical history (comorbidities, tobacco/smoking, alcohol, substance use) stays in a separate offline clinician CRF keyed by `study_id`.
+## Privacy & Deployment
+- Runs over HTTPS (e.g., GitHub Pages) with no backend database or external upload.
+- Sensitive identifiers, comorbidities, and clinical scales (MDS-UPDRS, H&Y, MoCA) belong in offline clinician CRFs, not in the browser.
+- Uses a frosted-card layout over a subtle ambient mesh/aurora background; `DeviceMotionEvent` permission may need to be granted manually on mobile browsers.
 
-## Test Menu Protocol
-
-1. **1a. Tap Test — Right Hand (30 s):** Alternating **A**/**B** tapping.
-2. **1b. Tap Test — Left Hand (30 s):** Alternating **A**/**B** tapping.
-3. **2a. Tremor Test — Right Palm (20 s):** Forearm on table, phone flat in right palm.
-4. **2b. Tremor Test — Left Palm (20 s):** Forearm on table, phone flat in left palm.
-5. **3. Gait Test — Walk (20 s):** Phone in front pocket or waist pouch along a clear path.
-
-## Exported CSV Files
-
-- Per-test: `<STUDY_ID>_<slot>_summary.csv` and `<STUDY_ID>_<slot>_raw_events.csv` (`tap_right`, `tap_left`, `tremor_right`, `tremor_left`, `gait`).
-- Combined session: `<STUDY_ID>_all_summary.csv` and `<STUDY_ID>_all_raw_events.csv`.
-- `exploratory_kinematic_tier` is a research-only screening label and does not replace clinician-rated MDS-UPDRS, Hoehn & Yahr, or MoCA scores.
-
-## Local QC & Analysis
-
-- Run `python verify_exports.py SRHU-PD-001` in Command Prompt to validate streams and sampling rates.
-- Run `python evaluate_efficacy.py merged_cohort.csv` to compare kinematic metrics/tiers against clinical scores and SAA kinetics.
-- Open in Chrome (Android) or Safari (iPhone) over `https://` for `DeviceMotionEvent` access.
+## Downstream QC & Research Scope
+- Research/screening tool only—not a standalone diagnostic or replacement for neurological examination.
+- Align `verify_exports.py` and `evaluate_efficacy.py` with `gait_60s_voice` and the phase labels above before cohort analysis.
